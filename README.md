@@ -2,11 +2,11 @@
 Mango is a native Windows tray utility for local, source-preserving file conversion. This is an initial functional build, not a fully verified 1.0 release.
 
 ## Run
-Launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the five-sector wheel (WEBP / PDF / MD / TXT / PNG). Dimmed sectors are unavailable or already match the source. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
+Launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
 
 Select a file in Explorer and tap Shift, then click a radial format. Shift + Enter also opens the wheel. During an Explorer drag, press Shift and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
 
-Outputs go beside the originals, or to the configured output folder. Existing names receive `(2)`, `(3)`, etc. Originals are never modified. Failed temporary outputs are removed. A cancelled batch retains already completed outputs.
+Outputs always go beside their respective originals, including batches spanning multiple folders. Existing names receive `(2)`, `(3)`, etc. Originals are never modified. Failed temporary outputs are removed. A cancelled batch retains already completed outputs.
 
 ## Formats
 - Images: JPEG, PNG, WebP, BMP, TIFF, AVIF, HEIC/HEIF input through Pillow/HEIF. Outputs are codec-dependent and listed dynamically. JPEG/BMP/PDF flatten alpha onto white. EXIF orientation is applied; ICC profiles are passed to image encoders. Animated/multipage image input currently exports its first frame.
@@ -16,7 +16,7 @@ Outputs go beside the originals, or to the configured output folder. Existing na
 - Unsupported or incompatible mixed selections have no targets. Markdown and UTF-8 TXT inputs export PDF, PNG, WEBP and text. Markdown-to-TXT strips markup; TXT-to-MD escapes literal syntax. PDF-to-MD currently extracts plain text without reconstructing headings/tables. No OCR; image-to-MD/TXT are unavailable. Text documents render all pages into separate images. Embedded images/resources and raw HTML styling are omitted; all conversion stays local. Office formats remain unsupported.
 
 ## Settings
-Tray settings control Shift-only activation, appearance, reduced motion, output folder and optional per-user Windows startup. Shift + Enter and drag + Shift remain available. Settings use the current-user Windows registry through Qt QSettings. Startup is disabled by default. No uploads, telemetry or runtime network operations.
+Tray settings control Shift-only activation, appearance, reduced motion and per-user Windows startup. Shift + Enter and drag + Shift remain available. Settings use the current-user Windows registry through Qt QSettings. Startup is enabled by default and can be disabled in settings. Windows startup uses --background: no home window or startup balloon. Codec libraries load only on demand. Hidden wheels stop their timers and animations; completion animations run only while visible. No idle polling is used. No uploads, telemetry or runtime network operations.
 
 ## Development
 Python 3.10+ on Windows:
@@ -35,3 +35,7 @@ Desktop Shell selection requires further validation. Shell automation may fail f
 Shift is observed, never swallowed. Editable focus and other applications are excluded, but multiselection, renaming, address bars and keyboard behavior require hands-on regression testing. Native selection lookup currently runs on the UI thread; slow Shell/network providers may delay activation. Progress reports files, not FFmpeg timeline percentage. Pillow operations cannot be interrupted mid-codec; cancellation takes effect before publication. Simultaneous successful earlier batch outputs are not rolled back on later errors.
 
 Optional per-user installation: run Install-Mango.ps1 in PowerShell. It copies the built folder into LocalAppData Programs and creates a Start menu shortcut. The installation script is provided but has not been executed during validation.
+
+Conversion feedback now uses an animated file card and a completion check only after output validation/publication. Reduced motion disables animation. Output location is always the original folder; the former custom output setting is ignored by the UI.
+
+Measured packaged background idle on this machine: ~0.16% of one CPU core over a single 10s sample, 64.25 MiB working set (31.62 MiB private memory). These are observed values, not guarantees; see idle-measurement.json. The current Windows account has automatic Mango startup enabled. A real sign-in/reboot test remains pending.

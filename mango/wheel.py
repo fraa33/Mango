@@ -17,8 +17,8 @@ class Wheel(QWidget):
         self.watch=QTimer(self); self.watch.timeout.connect(self.check_drag)
         self.animation=QPropertyAnimation(self,b'windowOpacity',self); self.animation.setDuration(140)
     def open(self,paths,dragging=False):
-        self.paths=paths; self.available=common_targets(paths); self.options=['webp','pdf','md','txt','png']; self.hover=-1; self.dragging=dragging
-        if not self.available: return False
+        self.paths=paths; self.available=common_targets(paths); self.options=[x for x in ['webp','pdf','md','txt','png'] if x in self.available]; self.hover=-1; self.dragging=dragging
+        if not self.options: return False
         point=QCursor.pos(); screen=QApplication.screenAt(point) or QApplication.primaryScreen(); area=screen.availableGeometry()
         self.move(max(area.left(),min(point.x()-195,area.right()-389)),max(area.top(),min(point.y()-195,area.bottom()-389)))
         self.show(); self.raise_(); self.timeout.start(15000)
@@ -27,6 +27,9 @@ class Wheel(QWidget):
         else: self.setWindowOpacity(1)
         if dragging: self.watch.start(60)
         self.update(); return True
+    def hideEvent(self,event):
+        self.watch.stop(); self.timeout.stop(); self.animation.stop()
+        super().hideEvent(event)
     def check_drag(self):
         from .windows import u
         if not u.GetAsyncKeyState(1)&0x8000:
@@ -45,9 +48,9 @@ class Wheel(QWidget):
             self.hide()
     def dragEnterEvent(self,e):
         paths=[url.toLocalFile() for url in e.mimeData().urls() if url.isLocalFile()]
-        options=common_targets(paths)
+        options=[x for x in ['webp','pdf','md','txt','png'] if x in common_targets(paths)]
         if options:
-            self.paths=paths; self.available=options; self.dragging=True
+            self.paths=paths; self.available=options; self.options=options; self.hover=-1; self.dragging=True
             e.setDropAction(Qt.CopyAction); e.accept(); self.update()
         else: e.ignore()
     def dragMoveEvent(self,e):

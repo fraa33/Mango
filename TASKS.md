@@ -12,3 +12,8 @@
 - [ ] Hover/closing/success animations, tools, benchmarks, installer and release audit
 
 - [x] Markdown/TXT targets, fixed five-sector wheel, visible launch screen (10 automated tests pass; renders inspected)
+
+- [x] Adaptive wheel removes source/unsupported formats; source-folder enforcement verified across folders
+- [x] Animated completion feedback and reduced-motion lifecycle tested
+- [x] Silent startup command and lazy codec imports tested
+- [ ] Validate actual Windows sign-in startup after reboot

@@ -6,6 +6,8 @@ from PySide6.QtWidgets import (QApplication,QSystemTrayIcon,QMenu,QFileDialog,QD
 from .engine import convert,Cancelled
 from .windows import Keyboard,selected_files
 from .wheel import Wheel
+from .startup import configure_startup
+from .feedback import ConversionCard
 
 class Job(QThread):
     progress=Signal(int,int,str)
@@ -14,7 +16,7 @@ class Job(QThread):
         super().__init__(); self.paths=paths; self.target=target; self.output=output; self.pages=pages; self.cancel=threading.Event()
     def run(self):
         try:
-            outputs=convert(self.paths,self.target,self.cancel,self.progress.emit,self.output or None,self.pages)
+            outputs=convert(self.paths,self.target,self.cancel,self.progress.emit,None,self.pages)
             self.result.emit(f'Created {len(outputs)} file(s)\n'+str(outputs[0]))
         except Cancelled: self.result.emit('Cancelled. Completed files are retained.')
         except Exception as exc: self.result.emit('Conversion failed: '+str(exc))
@@ -32,8 +34,11 @@ class Mango:
         menu.addAction('Convert files…',self.pick); menu.addAction('Settings…',self.preferences); menu.addAction('Recent conversion',self.status); menu.addSeparator(); menu.addAction('Exit',self.exit)
         self.tray.setContextMenu(menu); self.tray.activated.connect(lambda reason:self.home() if reason in (QSystemTrayIcon.DoubleClick,QSystemTrayIcon.Trigger) else None); self.tray.show()
         self.apply_theme()
-        self.tray.showMessage('Mango is ready','Select files in Explorer and tap Shift, or use Shift + Enter. Right-click Mango for settings.')
-        if '--smoke-test' not in sys.argv: self.home()
+        if '--smoke-test' not in sys.argv:
+            if not self.settings.contains('startup'): self.settings.setValue('startup',True)
+            configure_startup(self.settings.value('startup',True,type=bool))
+        if '--background' not in sys.argv: self.tray.showMessage('Mango is ready','Select files in Explorer and tap Shift, or use Shift + Enter. Right-click Mango for settings.')
+        if '--smoke-test' not in sys.argv and '--background' not in sys.argv: self.home()
     def home(self):
         if hasattr(self,'home_dialog'):
             self.home_dialog.show(); self.home_dialog.raise_(); self.home_dialog.activateWindow(); return
@@ -45,7 +50,7 @@ class Mango:
         description=QLabel('Select a file in Explorer, then tap Shift.\nOr start dragging it and press Shift.\nChoose a format on the circular wheel.'); description.setWordWrap(True); layout.addWidget(description)
         formats=QLabel('WEBP   /   PDF   /   MD   /   TXT   /   PNG'); formats.setStyleSheet('color:#f5a84b'); layout.addWidget(formats)
         button=QPushButton('Choose a file and open conversion wheel'); button.clicked.connect(self.pick); layout.addWidget(button)
-        hint=QLabel('Dimmed formats are unavailable for the selected file.\nClosing this window keeps Mango in the system tray.'); hint.setWordWrap(True); hint.setStyleSheet('color:#b5b7ad;font-size:11px'); layout.addWidget(hint)
+        hint=QLabel('Only available formats appear for the selected file.\nClosing this window keeps Mango in the system tray.'); hint.setWordWrap(True); hint.setStyleSheet('color:#b5b7ad;font-size:11px'); layout.addWidget(hint)
         d.show()
     def apply_theme(self):
         theme=self.settings.value('theme','Dark'); self.wheel.dark=theme=='Dark' or (theme=='System' and self.app.styleHints().colorScheme()==Qt.ColorScheme.Dark)
@@ -72,17 +77,21 @@ class Mango:
             if not ok:return
             try: pages=[int(x.strip())-1 for x in text.split(',')]
             except ValueError: self.tray.showMessage('Mango','Invalid page numbers'); return
-        dialog=QDialog(); dialog.setWindowTitle('Mango · Converting'); dialog.resize(360,130)
-        layout=QVBoxLayout(dialog); label=QLabel('Starting…'); label.setWordWrap(True); layout.addWidget(label); bar=QProgressBar(); bar.setRange(0,0); layout.addWidget(bar); cancel=QPushButton('Cancel'); layout.addWidget(cancel)
-        job=Job(paths,target,self.settings.value('output',''),pages); self.jobs.append((job,dialog))
-        cancel.clicked.connect(job.cancel.set); dialog.rejected.connect(job.cancel.set)
-        def progress(done,total,name):
-            label.setText(f'{done} / {total} · {name}'); bar.setRange(0,total); bar.setValue(done)
-        job.progress.connect(progress)
+        dialog=ConversionCard(target,self.wheel.reduced)
+        job=Job(paths,target,'',pages); self.jobs.append((job,dialog))
+        dialog.button.clicked.connect(job.cancel.set); dialog.rejected.connect(job.cancel.set)
+        job.progress.connect(dialog.progress)
         def result(message):
-            self.recent=message; dialog.close(); self.tray.showMessage('Mango',message)
+            self.recent=message
+            success=message.startswith('Created ')
+            dialog.result(message,success)
+            self.tray.showMessage('Mango',message)
         job.result.connect(result)
         job.finished.connect(lambda:self.jobs.remove((job,dialog)))
+        # Keep completed cards alive until their closing animation/timeout finishes.
+        if not hasattr(self,'cards'): self.cards=[]
+        self.cards.append(dialog)
+        dialog.finished.connect(lambda *_:self.cards.remove(dialog) if dialog in self.cards else None)
         dialog.show(); job.start()
     def status(self): self.tray.showMessage('Mango',self.recent)
     def preferences(self):
@@ -92,25 +101,14 @@ class Mango:
         layout.addWidget(QLabel('Shift + Enter remains available. Drag + Shift opens the wheel.'))
         theme=QComboBox(); theme.addItems(['Dark','Light','System']); theme.setCurrentText(self.settings.value('theme','Dark')); layout.addWidget(theme)
         reduced=QCheckBox('Reduce motion'); reduced.setChecked(self.settings.value('reduced',False,type=bool)); layout.addWidget(reduced)
-        layout.addWidget(QLabel('Output folder (empty = beside each source)')); output=QLineEdit(self.settings.value('output','')); layout.addWidget(output)
-        browse=QPushButton('Choose output folder…'); browse.clicked.connect(lambda:output.setText(QFileDialog.getExistingDirectory(d,'Output folder') or output.text())); layout.addWidget(browse)
-        startup=QCheckBox('Launch Mango when I sign in'); startup.setChecked(self.settings.value('startup',False,type=bool)); layout.addWidget(startup)
+        layout.addWidget(QLabel('Output: always beside the original file.'))
+        startup=QCheckBox('Launch Mango when I sign in'); startup.setChecked(self.settings.value('startup',True,type=bool)); layout.addWidget(startup)
         layout.addWidget(QLabel('JPEG, BMP and PDF flatten transparency onto white.\nAnimated image input exports its first frame.\nAll processing stays on this computer.'))
         save=QPushButton('Save settings'); layout.addWidget(save)
         def persist():
-            if output.text() and not Path(output.text()).is_dir():
-                output.setPlaceholderText('Choose an existing folder'); return
             self.settings.setValue('shift',shift.isChecked()); self.keyboard.shift_only=shift.isChecked()
-            self.settings.setValue('theme',theme.currentText()); self.settings.setValue('reduced',reduced.isChecked()); self.settings.setValue('output',output.text())
-            key=winreg.CreateKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Run')
-            try:
-                if startup.isChecked():
-                    command=f'"{sys.executable}"' if getattr(sys,'frozen',False) else f'"{Path(sys.executable).with_name("pythonw.exe")}" "{Path(__file__).resolve().parent.parent / "main.py"}"'
-                    winreg.SetValueEx(key,'Mango',0,winreg.REG_SZ,command)
-                else:
-                    try:winreg.DeleteValue(key,'Mango')
-                    except FileNotFoundError:pass
-            finally:winreg.CloseKey(key)
+            self.settings.setValue('theme',theme.currentText()); self.settings.setValue('reduced',reduced.isChecked())
+            configure_startup(startup.isChecked())
             self.settings.setValue('startup',startup.isChecked()); self.apply_theme(); d.accept()
         save.clicked.connect(persist); d.exec()
     def exit(self):

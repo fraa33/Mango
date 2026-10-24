@@ -5,10 +5,14 @@ import subprocess
 import tempfile
 import threading
 from pathlib import Path
-from PIL import Image, ImageOps
-import pillow_heif
-pillow_heif.register_heif_opener()
-Image.init()
+def load_images():
+    global Image, ImageOps
+    if 'Image' not in globals():
+        from PIL import Image, ImageOps
+        import pillow_heif
+        pillow_heif.register_heif_opener()
+        Image.init()
+
 IMAGES = {'.jpg','.jpeg','.png','.webp','.bmp','.tif','.tiff','.avif','.heic','.heif'}
 AUDIO = {'.mp3','.wav','.flac','.ogg','.m4a','.aac','.opus'}
 VIDEO = {'.mp4','.mov','.mkv','.webm','.avi'}
@@ -17,6 +21,7 @@ FORMATS = {'jpg':'JPEG','png':'PNG','webp':'WEBP','bmp':'BMP','tiff':'TIFF','avi
 def targets(path):
     ext = Path(path).suffix.lower()
     if ext in IMAGES:
+        load_images()
         return [k for k,v in FORMATS.items() if v in Image.SAVE and '.'+k != ext]
     if ext in {'.md','.txt'}: return [x for x in ['webp','pdf','md','txt','png'] if '.'+x != ext]
     if ext == '.pdf': return ['webp','png','jpg','md','txt','split','extract']
@@ -58,6 +63,7 @@ def transaction(source, extension, writer, cancel, output_dir=None):
         Path(name).unlink(missing_ok=True)
 
 def flatten(image):
+    load_images()
     rgba=image.convert('RGBA')
     background=Image.new('RGB',rgba.size,'white')
     background.paste(rgba,mask=rgba.getchannel('A'))
@@ -66,6 +72,7 @@ def flatten(image):
 def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None, pages=None):
     cancel=cancel or threading.Event()
     paths=[Path(p) for p in paths]
+    load_images()
     if target not in common_targets(paths): raise ValueError('Unsupported selection or target')
     outputs=[]
     def save(source,ext,writer):

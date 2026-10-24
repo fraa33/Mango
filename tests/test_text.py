@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from PIL import Image
 import pymupdf
 from mango.engine import convert,common_targets
@@ -31,6 +31,6 @@ def test_five_sector_wheel(tmp_path):
     p=tmp_path/'test.md'; p.write_text('# Mango',encoding='utf-8')
     w=Wheel(); w.reduced=True
     assert w.open([str(p)])
-    assert w.options==['webp','pdf','md','txt','png']
+    assert w.options==['webp','pdf','txt','png']
     assert 'md' not in w.available and 'pdf' in w.available
     app.processEvents(); w.grab().save('wheel-preview.png'); w.hide()

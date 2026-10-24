@@ -33,3 +33,19 @@ Packaged Mango.exe smoke test: subprocess launched with --smoke-test and exited 
 ## Five-format update
 Ten automated tests now pass, adding MD/TXT conversion to PDF/PNG/WEBP and textual targets, PDF to WEBP/MD, and five-sector wheel behavior. Source documents are preserved. Home screen and wheel screenshots inspected. Image-to-text needs OCR and remains disabled; PDF MD is plain extracted text. Markdown rendering omits embedded resources and raw HTML attributes. Explorer enumeration returned zero windows in this execution environment; the user screenshot is not evidence of a successful runtime gesture test.
 Updated packaged executable: smoke test performed real Markdown-to-PDF/PNG/WEBP/TXT conversions and GUI startup/shutdown; exit code 0.
+
+## Background startup and feedback update
+- 15 automated tests PASS. Added source-format omission for PDF, conversion-card animation completion/stop and reduced motion, mandatory sibling output across two different source folders despite a supplied legacy override, quoted background startup command, and lazy imports in a fresh interpreter.
+- Updated packaged smoke PASS: real Markdown exports to PDF/PNG/WEBP/TXT plus GUI startup and shutdown (exit 0).
+- Current-user Run key Mango enabled and read back with the current packaged executable and --background. QSettings startup preference enabled. Actual Windows sign-in/reboot not performed.
+- Packaged Mango launched with --background; MainWindowHandle=0 and no main window title. Current process remains in the tray.
+- Completion-card render visually inspected (conversion-preview.png). Completion transition runs for 420ms after verified output publication. Animation stops on hiding/completion; card auto-closes after 3.5s. No idle animation or polling timer remains active.
+- Idle measurement (one 10-second sample, after two seconds settling; no benchmark guarantee):
+{
+  "ProcessId": 24252,
+  "IntervalSeconds": 10.006,
+  "CpuSeconds": 0.015625,
+  "CpuPercentOneCore": 0.1562,
+  "WorkingSetMiB": 64.25,
+  "PrivateMemoryMiB": 31.62
+}
