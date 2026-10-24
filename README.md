@@ -1,0 +1,35 @@
+# Mango
+Mango is a native Windows tray utility for local, source-preserving file conversion. This is an initial functional build, not a fully verified 1.0 release.
+
+## Run
+Launch `dist\Mango\Mango.exe`. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
+
+Select a file in Explorer and tap Shift, then click a radial format. Shift + Enter also opens the wheel. During an Explorer drag, press Shift and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
+
+Outputs go beside the originals, or to the configured output folder. Existing names receive `(2)`, `(3)`, etc. Originals are never modified. Failed temporary outputs are removed. A cancelled batch retains already completed outputs.
+
+## Formats
+- Images: JPEG, PNG, WebP, BMP, TIFF, AVIF, HEIC/HEIF input through Pillow/HEIF. Outputs are codec-dependent and listed dynamically. JPEG/BMP/PDF flatten alpha onto white. EXIF orientation is applied; ICC profiles are passed to image encoders. Animated/multipage image input currently exports its first frame.
+- Multiple images to one PDF. PDF to PNG/JPEG (all pages, 144 dpi), text extraction, split into single pages, extract selected pages into individual PDFs, merge selected PDFs. No OCR or editable PDF-to-DOCX.
+- Audio: MP3, WAV, FLAC, OGG, M4A, AAC, Opus.
+- Video: MP4, MOV, MKV, WebM, AVI input; MP4, WebM, MOV, MKV, GIF, MP3/WAV extraction. Requires **FFmpeg and FFprobe on PATH**. The tested machine has these installed. They are not redistributed. GIF uses a simple 12 fps / 640px conversion; no palette optimization. No hardware acceleration.
+- Unsupported or incompatible mixed selections have no targets. No Office/document conversions yet.
+
+## Settings
+Tray settings control Shift-only activation, appearance, reduced motion, output folder and optional per-user Windows startup. Shift + Enter and drag + Shift remain available. Settings use the current-user Windows registry through Qt QSettings. Startup is disabled by default. No uploads, telemetry or runtime network operations.
+
+## Development
+Python 3.10+ on Windows:
+```
+uv venv .venv
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt pytest pyinstaller
+.venv/Scripts/python.exe main.py
+.venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/python.exe -m PyInstaller --noconfirm --windowed --name Mango --collect-all pillow_heif --collect-all pymupdf main.py
+```
+See TEST_REPORT.md for evidence and outstanding validation, DECISIONS.md for architecture, and THIRD_PARTY.md for licensing. This application is unsigned.
+
+## Limitations
+Desktop Shell selection requires further validation. Shell automation may fail for virtual folders or unsupported Explorer tab configurations. Selected paths are only a preview during dragging; actual dropped URLs determine conversion. Qt supplies the Windows OLE drop target. A drop outside Mango cancels Mango conversion; Explorer retains its own normal move/copy semantics. Mango does not intercept or cancel an unrelated Explorer drop. Escape during a real drag also follows Explorer behavior.
+
+Shift is observed, never swallowed. Editable focus and other applications are excluded, but multiselection, renaming, address bars and keyboard behavior require hands-on regression testing. Native selection lookup currently runs on the UI thread; slow Shell/network providers may delay activation. Progress reports files, not FFmpeg timeline percentage. Pillow operations cannot be interrupted mid-codec; cancellation takes effect before publication. Simultaneous successful earlier batch outputs are not rolled back on later errors.

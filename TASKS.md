@@ -1,0 +1,12 @@
+# Tasks
+- [x] Implement engine; verify image/PDF/media conversions (six tests)
+- [x] Verify native keyboard hook install/release
+- [x] Render and inspect radial wheel; test target hit detection
+- [x] Implement tray, settings, activation, Shell lookup and OLE drop handler
+- [x] Package Windows executable
+- [ ] Verify actual Explorer selection, tap Shift, Shift+Enter, real drag/drop and desktop
+- [ ] Verify rename/multiselection exclusions, DPI, multi-monitor, tray settings/startup
+- [ ] Explicit interaction state machine and asynchronous Shell selection
+- [ ] Codec-capability gating and per-media progress
+- [ ] Office/document backends; PDF-to-DOCX only with a suitable engine
+- [ ] Hover/closing/success animations, tools, benchmarks, installer and release audit
