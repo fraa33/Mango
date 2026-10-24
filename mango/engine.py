@@ -1,4 +1,4 @@
-﻿"""Local conversion registry and transactional output handling."""
+"""Local conversion registry and transactional output handling."""
 import os
 import shutil
 import subprocess
@@ -18,7 +18,8 @@ def targets(path):
     ext = Path(path).suffix.lower()
     if ext in IMAGES:
         return [k for k,v in FORMATS.items() if v in Image.SAVE and '.'+k != ext]
-    if ext == '.pdf': return ['png','jpg','txt','split','extract']
+    if ext in {'.md','.txt'}: return [x for x in ['webp','pdf','md','txt','png'] if '.'+x != ext]
+    if ext == '.pdf': return ['webp','png','jpg','md','txt','split','extract']
     if shutil.which('ffmpeg') and shutil.which('ffprobe'):
         if ext in AUDIO: return [x for x in ['mp3','wav','flac','ogg','m4a','aac','opus'] if '.'+x != ext]
         if ext in VIDEO: return [x for x in ['mp4','webm','mov','mkv','gif','mp3','wav'] if '.'+x != ext]
@@ -102,11 +103,58 @@ def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None
                     im.save(out,FORMATS[target],quality=92,icc_profile=original.info.get('icc_profile'))
                 with Image.open(out) as check: check.verify()
             save(source,target,image)
+        elif source.suffix.lower() in {'.md','.txt'}:
+            import html
+            import markdown
+            import pymupdf
+            from html.parser import HTMLParser
+            text=source.read_text(encoding='utf-8-sig')
+            if target=='md':
+                # Escape Markdown syntax so plain text remains literal text.
+                import re
+                text=re.sub(r'([\\`*_{}\[\]()#+.!>|-])',r'\\\1',text)
+                save(source,'md',lambda out:out.write_text(text,encoding='utf-8'))
+            else:
+                markup=markdown.markdown(text,extensions=['tables','fenced_code']) if source.suffix.lower()=='.md' else '<pre>'+html.escape(text)+'</pre>'
+                if target=='txt':
+                    class PlainText(HTMLParser):
+                        def __init__(self): super().__init__(); self.parts=[]
+                        def handle_data(self,data): self.parts.append(data)
+                        def handle_endtag(self,tag):
+                            if tag in {'p','h1','h2','h3','li','pre','tr','blockquote'}: self.parts.append('\n')
+                    parser=PlainText(); parser.feed(markup)
+                    save(source,'txt',lambda out:out.write_text(''.join(parser.parts),encoding='utf-8'))
+                else:
+                    # Allow textual tags only, without resource URLs or raw HTML attributes.
+                    class SafeMarkup(HTMLParser):
+                        allowed={'p','br','pre','code','h1','h2','h3','h4','h5','h6','strong','em','ul','ol','li','blockquote','table','thead','tbody','tr','td','th','hr'}
+                        def __init__(self): super().__init__(); self.parts=[]; self.skip=0
+                        def handle_starttag(self,tag,attrs):
+                            if tag in {'script','style'}: self.skip+=1
+                            elif not self.skip and tag in self.allowed: self.parts.append('<'+tag+'>')
+                        def handle_endtag(self,tag):
+                            if tag in {'script','style'}: self.skip=max(0,self.skip-1)
+                            elif not self.skip and tag in self.allowed: self.parts.append('</'+tag+'>')
+                        def handle_data(self,data):
+                            if not self.skip: self.parts.append(html.escape(data))
+                    sanitizer=SafeMarkup(); sanitizer.feed(markup)
+                    safe='<html><head><style>body{font-family:sans-serif;font-size:11pt;margin:32pt}pre{white-space:pre-wrap}h1{color:#423526}</style></head><body>'+''.join(sanitizer.parts)+'</body></html>'
+                    with pymupdf.open(stream=safe.encode('utf-8'),filetype='html') as document:
+                        data=document.convert_to_pdf()
+                    if target=='pdf': save(source,'pdf',lambda out:out.write_bytes(data))
+                    else:
+                        with pymupdf.open(stream=data,filetype='pdf') as document:
+                            for n,page in enumerate(document):
+                                page_source=source if len(document)==1 else source.with_stem(f'{source.stem} - page {n+1}')
+                                def render(out,page=page):
+                                    pix=page.get_pixmap(matrix=pymupdf.Matrix(2,2),alpha=False)
+                                    with Image.frombytes('RGB',(pix.width,pix.height),pix.samples) as im: im.save(out,FORMATS[target],quality=92)
+                                save(page_source,target,render)
         elif source.suffix.lower()=='.pdf':
             import pymupdf
             with pymupdf.open(source) as doc:
-                if target=='txt':
-                    save(source,'txt',lambda out: out.write_text(''.join(page.get_text() for page in doc),encoding='utf-8'))
+                if target in {'txt','md'}:
+                    save(source,target,lambda out: out.write_text(''.join(page.get_text() for page in doc),encoding='utf-8'))
                 else:
                     indices=list(range(len(doc))) if target!='extract' else pages
                     if not indices or any(n<0 or n>=len(doc) for n in indices): raise ValueError('Invalid page range')
@@ -119,7 +167,10 @@ def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None
                                     part.save(out)
                             save(page_source,'pdf',page_pdf)
                         else:
-                            save(page_source,target,lambda out,n=n: doc[n].get_pixmap(matrix=pymupdf.Matrix(2,2),alpha=False).save(str(out)))
+                            def render_pdf(out,n=n):
+                                pix=doc[n].get_pixmap(matrix=pymupdf.Matrix(2,2),alpha=False)
+                                with Image.frombytes('RGB',(pix.width,pix.height),pix.samples) as im: im.save(out,FORMATS.get(target,'JPEG'),quality=92)
+                            save(page_source,target,render_pdf)
         else:
             def media(out):
                 probe=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_type','-of','csv=p=0',str(source)],capture_output=True,text=True,creationflags=subprocess.CREATE_NO_WINDOW)

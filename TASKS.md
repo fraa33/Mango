@@ -10,3 +10,5 @@
 - [ ] Codec-capability gating and per-media progress
 - [ ] Office/document backends; PDF-to-DOCX only with a suitable engine
 - [ ] Hover/closing/success animations, tools, benchmarks, installer and release audit
+
+- [x] Markdown/TXT targets, fixed five-sector wheel, visible launch screen (10 automated tests pass; renders inspected)

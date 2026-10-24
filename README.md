@@ -2,7 +2,7 @@
 Mango is a native Windows tray utility for local, source-preserving file conversion. This is an initial functional build, not a fully verified 1.0 release.
 
 ## Run
-Launch `dist\Mango\Mango.exe`. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
+Launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the five-sector wheel (WEBP / PDF / MD / TXT / PNG). Dimmed sectors are unavailable or already match the source. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
 
 Select a file in Explorer and tap Shift, then click a radial format. Shift + Enter also opens the wheel. During an Explorer drag, press Shift and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
 
@@ -13,7 +13,7 @@ Outputs go beside the originals, or to the configured output folder. Existing na
 - Multiple images to one PDF. PDF to PNG/JPEG (all pages, 144 dpi), text extraction, split into single pages, extract selected pages into individual PDFs, merge selected PDFs. No OCR or editable PDF-to-DOCX.
 - Audio: MP3, WAV, FLAC, OGG, M4A, AAC, Opus.
 - Video: MP4, MOV, MKV, WebM, AVI input; MP4, WebM, MOV, MKV, GIF, MP3/WAV extraction. Requires **FFmpeg and FFprobe on PATH**. The tested machine has these installed. They are not redistributed. GIF uses a simple 12 fps / 640px conversion; no palette optimization. No hardware acceleration.
-- Unsupported or incompatible mixed selections have no targets. No Office/document conversions yet.
+- Unsupported or incompatible mixed selections have no targets. Markdown and UTF-8 TXT inputs export PDF, PNG, WEBP and text. Markdown-to-TXT strips markup; TXT-to-MD escapes literal syntax. PDF-to-MD currently extracts plain text without reconstructing headings/tables. No OCR; image-to-MD/TXT are unavailable. Text documents render all pages into separate images. Embedded images/resources and raw HTML styling are omitted; all conversion stays local. Office formats remain unsupported.
 
 ## Settings
 Tray settings control Shift-only activation, appearance, reduced motion, output folder and optional per-user Windows startup. Shift + Enter and drag + Shift remain available. Settings use the current-user Windows registry through Qt QSettings. Startup is disabled by default. No uploads, telemetry or runtime network operations.
@@ -25,7 +25,7 @@ uv venv .venv
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt pytest pyinstaller
 .venv/Scripts/python.exe main.py
 .venv/Scripts/python.exe -m pytest -q
-.venv/Scripts/python.exe -m PyInstaller --noconfirm --windowed --name Mango --collect-all pillow_heif --collect-all pymupdf main.py
+.venv/Scripts/python.exe -m PyInstaller --noconfirm --windowed --name Mango --collect-all pillow_heif --collect-all pymupdf --collect-all markdown main.py
 ```
 See TEST_REPORT.md for evidence and outstanding validation, DECISIONS.md for architecture, and THIRD_PARTY.md for licensing. This application is unsigned.
 

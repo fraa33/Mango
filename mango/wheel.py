@@ -1,4 +1,4 @@
-﻿import math
+import math
 from pathlib import Path
 from PySide6.QtCore import Qt, Signal, QRectF, QPropertyAnimation, QTimer
 from PySide6.QtGui import QColor,QPainter,QPainterPath,QPen,QFont,QCursor
@@ -17,8 +17,8 @@ class Wheel(QWidget):
         self.watch=QTimer(self); self.watch.timeout.connect(self.check_drag)
         self.animation=QPropertyAnimation(self,b'windowOpacity',self); self.animation.setDuration(140)
     def open(self,paths,dragging=False):
-        self.paths=paths; self.options=common_targets(paths); self.hover=-1; self.dragging=dragging
-        if not self.options: return False
+        self.paths=paths; self.available=common_targets(paths); self.options=['webp','pdf','md','txt','png']; self.hover=-1; self.dragging=dragging
+        if not self.available: return False
         point=QCursor.pos(); screen=QApplication.screenAt(point) or QApplication.primaryScreen(); area=screen.availableGeometry()
         self.move(max(area.left(),min(point.x()-195,area.right()-389)),max(area.top(),min(point.y()-195,area.bottom()-389)))
         self.show(); self.raise_(); self.timeout.start(15000)
@@ -40,18 +40,19 @@ class Wheel(QWidget):
     def mouseReleaseEvent(self,e):
         if e.button()==Qt.LeftButton:
             index=self.sector(e.position())
+            if index>=0 and self.options[index] not in self.available: return
             if index>=0: self.chosen.emit(self.paths,self.options[index])
             self.hide()
     def dragEnterEvent(self,e):
         paths=[url.toLocalFile() for url in e.mimeData().urls() if url.isLocalFile()]
         options=common_targets(paths)
         if options:
-            self.paths=paths; self.options=options; self.dragging=True
+            self.paths=paths; self.available=options; self.dragging=True
             e.setDropAction(Qt.CopyAction); e.accept(); self.update()
         else: e.ignore()
     def dragMoveEvent(self,e):
         self.hover=self.sector(e.position()); self.update()
-        if self.hover>=0: e.setDropAction(Qt.CopyAction); e.accept()
+        if self.hover>=0 and self.options[self.hover] in self.available: e.setDropAction(Qt.CopyAction); e.accept()
         else: e.ignore()
     def dropEvent(self,e):
         paths=[url.toLocalFile() for url in e.mimeData().urls() if url.isLocalFile()]
@@ -73,9 +74,10 @@ class Wheel(QWidget):
             end=math.radians(start-span)
             path.lineTo(195+83*math.cos(end),195-83*math.sin(end))
             path.arcTo(QRectF(112,112,166,166),start-span,span); path.closeSubpath()
-            p.setBrush(QColor('#f5a84b') if i==self.hover else bg); p.drawPath(path)
+            active=label in self.available
+            p.setBrush(QColor('#f5a84b') if i==self.hover and active else bg); p.drawPath(path)
             angle=math.radians(-90+(i+.5)*step); x=195+130*math.cos(angle); y=195+130*math.sin(angle)
-            p.setPen(QColor('#242623') if i==self.hover else fg); p.setFont(QFont('Segoe UI',11,QFont.DemiBold))
+            p.setPen(QColor('#242623') if i==self.hover and active else (fg if active else QColor('#767870'))); p.setFont(QFont('Segoe UI',11,QFont.DemiBold))
             p.drawText(QRectF(x-43,y-15,86,30),Qt.AlignCenter,label.upper()); p.setPen(Qt.NoPen)
         p.setBrush(bg); p.drawEllipse(QRectF(122,122,146,146))
         p.setPen(QColor('#f5a84b')); p.setFont(QFont('Segoe UI',19,QFont.DemiBold)); p.drawText(QRectF(120,148,150,35),Qt.AlignCenter,'Mango')

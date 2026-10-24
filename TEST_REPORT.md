@@ -29,3 +29,7 @@ Office/TXT/Markdown/HTML/CSV/XLSX/PPTX conversions, PDF-to-DOCX/OCR, compression
 No interactive Windows Explorer acceptance steps were performed: the available computer-control surface has native computer APIs disabled. No failed automated tests remain; unexecuted tests are not counted as passed.
 
 Packaged Mango.exe smoke test: subprocess launched with --smoke-test and exited with code 0. No interactive Explorer tests were performed. Install-Mango.ps1 is IMPLEMENTED BUT NOT VERIFIED.
+
+## Five-format update
+Ten automated tests now pass, adding MD/TXT conversion to PDF/PNG/WEBP and textual targets, PDF to WEBP/MD, and five-sector wheel behavior. Source documents are preserved. Home screen and wheel screenshots inspected. Image-to-text needs OCR and remains disabled; PDF MD is plain extracted text. Markdown rendering omits embedded resources and raw HTML attributes. Explorer enumeration returned zero windows in this execution environment; the user screenshot is not evidence of a successful runtime gesture test.
+Updated packaged executable: smoke test performed real Markdown-to-PDF/PNG/WEBP/TXT conversions and GUI startup/shutdown; exit code 0.
