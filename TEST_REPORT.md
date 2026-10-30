@@ -52,3 +52,8 @@ Updated packaged executable: smoke test performed real Markdown-to-PDF/PNG/WEBP/
 
 ## Alt activation update (2026-10-30)
 22 tests PASS. Seven hook-callback regression cases cover left/right Alt, Shift ignored, drag+Alt, Alt+Tab suppression of Mango activation, Ctrl+Alt/AltGr exclusion, and Alt+Enter excluded. No injected physical keys or real Explorer gestures were tested. Native keyboard events remain unsuppressed, including Windows Alt menu handling.
+
+## Physical Fn diagnostic and Alt repair
+30 automated tests PASS; packaged conversion/startup/shutdown smoke PASS. Windows Fn API registration verified; physical user test confirmed zero Fn events (fn-diagnostic.json). User explicitly chose Alt again. Current packaged native hook reports Ready: alt. Added main-thread queued activation, context/COM outside low-level hook, surfaced errors, VK_MENU compatibility and removal of duration/movement rejection. Optional F8/Ctrl+Space tested at callback level. No full physical Explorer conversion acceptance claim: awaiting user's current Alt test. Computer Use could not connect its native pipe after retries/reset.
+
+User acceptance update (2026-10-30): user physically selected a supported file in Explorer and pressed/released Alt, then explicitly confirmed "Si, compare" (wheel appears). Physical Alt-to-wheel activation is now VERIFIED for that tested Explorer context. This does not establish physical drag/drop, desktop selection, all keyboard contexts, or a complete interactive conversion acceptance matrix.

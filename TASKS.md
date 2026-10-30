@@ -20,3 +20,7 @@
 
 - [x] Alt activation replaces Shift; seven callback regression cases pass (22 total tests)
 - [ ] Real Explorer Alt tap and drag+Alt acceptance, including native menu behavior
+
+- [x] Native Fn diagnostic: API registers, physical Fn produces zero events on this keyboard (user confirmed)
+- [x] Return to Alt; expose hook/selection diagnostics and relax tap timing; 30 tests pass
+- [x] User confirmed physical Alt activation opens wheel with current packaged build

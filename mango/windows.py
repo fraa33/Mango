@@ -21,8 +21,8 @@ class GUIINFO(C.Structure):
 class KeyData(C.Structure):
     _fields_=[('vk',W.DWORD),('scan',W.DWORD),('flags',W.DWORD),('time',W.DWORD),('extra',C.c_size_t)]
 
-def explorer_context():
-    hwnd=win32gui.GetForegroundWindow()
+def explorer_context(hwnd=None):
+    hwnd=hwnd or win32gui.GetForegroundWindow()
     if win32gui.GetClassName(hwnd) not in {'CabinetWClass','ExploreWClass','Progman','WorkerW'}: return None
     # Renaming, address bars, search boxes and other editable focus are excluded.
     try:
@@ -54,11 +54,12 @@ def selected_files(hwnd):
 class Keyboard(QThread):
     activate=Signal(int,bool)
     escape=Signal()
+    status=Signal(str)
     def __init__(self):
-        super().__init__(); self.enabled=True; self.alt_only=True; self.thread_id=0; self.hook=None
+        super().__init__(); self.enabled=True; self.alt_only=True; self.activation_key='alt'; self.thread_id=0; self.hook=None
     def run(self):
         self.thread_id=k.GetCurrentThreadId()
-        self.started_at=0; self.context=0; self.chord=False; self.origin=(0,0)
+        self.started_at=0; self.context=0; self.chord=False; self.origin=(0,0); self.hotkey_held=False
         def callback(code,wparam,lparam):
             try:
                 if code>=0:
@@ -66,25 +67,37 @@ class Keyboard(QThread):
                     down=wparam in (0x100,0x104)
                     if not event.flags & 0x10:
                         if event.vk==27 and down: self.escape.emit()
-                        if event.vk in (164,165):
+                        if self.activation_key in {'f8','ctrl_space'}:
+                            trigger=(119 if self.activation_key=='f8' else 32)
+                            if event.vk==trigger and not down: self.hotkey_held=False
+                            if down and event.vk==trigger and not self.hotkey_held:
+                                self.hotkey_held=True
+                                ctrl=bool(u.GetAsyncKeyState(17)&0x8000)
+                                extra=any(u.GetAsyncKeyState(v)&0x8000 for v in (16,18,91,92))
+                                matches=(not ctrl if self.activation_key=='f8' else ctrl)
+                                if self.enabled and matches and not extra:
+                                    self.activate.emit(win32gui.GetForegroundWindow(),bool(u.GetAsyncKeyState(1)&0x8000))
+                        elif event.vk in (18,164,165):
                             if down and not self.started_at:
-                                self.started_at=time.monotonic(); self.context=explorer_context() or 0
+                                self.status.emit('Alt received')
+                                self.started_at=time.monotonic(); self.context=win32gui.GetForegroundWindow() or 0
                                 self.chord=any(u.GetAsyncKeyState(v)&0x8000 for v in (16,17,91,92))
                                 self.origin=win32gui.GetCursorPos()
-                                if self.enabled and self.context and u.GetAsyncKeyState(1)&0x8000:
+                                if self.enabled and self.context and not self.chord and u.GetAsyncKeyState(1)&0x8000:
                                     self.activate.emit(self.context,True); self.chord=True
                             elif not down:
-                                moved=sum((a-b)**2 for a,b in zip(self.origin,win32gui.GetCursorPos()))>36
-                                if self.enabled and self.alt_only and self.context and not self.chord and not moved and time.monotonic()-self.started_at<.6 and not u.GetAsyncKeyState(1)&0x8000:
+                                if self.enabled and self.alt_only and self.context and not self.chord and not u.GetAsyncKeyState(1)&0x8000:
                                     self.activate.emit(self.context,False)
                                 self.started_at=0
                         elif down and self.started_at:
                             self.chord=True
-            except Exception: pass
+            except Exception as exc: self.status.emit('Keyboard error: '+str(exc))
             return u.CallNextHookEx(self.hook,code,wparam,lparam)
         self.callback=HOOKPROC(callback)
         self.hook=u.SetWindowsHookExW(13,self.callback,k.GetModuleHandleW(None),0)
-        if not self.hook: return
+        if not self.hook:
+            self.status.emit('Keyboard hook unavailable: '+str(C.get_last_error())); return
+        self.status.emit('Ready: '+self.activation_key)
         msg=W.MSG()
         while u.GetMessageW(C.byref(msg),None,0,0)>0:
             u.TranslateMessage(C.byref(msg)); u.DispatchMessageW(C.byref(msg))

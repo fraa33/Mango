@@ -4,7 +4,7 @@ Mango is a native Windows tray utility for local, source-preserving file convers
 ## Run
 Launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
 
-Select a file in Explorer and tap Alt, then click a radial format. During an Explorer drag, press Alt and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert filesâ€¦** in the tray for explicit file selection.
+Select a file in Explorer and tap Alt, then click a radial format. During an Explorer drag, press Alt and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
 
 Outputs always go beside their respective originals, including batches spanning multiple folders. Existing names receive `(2)`, `(3)`, etc. Originals are never modified. Failed temporary outputs are removed. A cancelled batch retains already completed outputs.
 
@@ -39,3 +39,7 @@ Optional per-user installation: run Install-Mango.ps1 in PowerShell. It copies t
 Conversion feedback now uses an animated file card and a completion check only after output validation/publication. Reduced motion disables animation. Output location is always the original folder; the former custom output setting is ignored by the UI.
 
 Measured packaged background idle on this machine: ~0.16% of one CPU core over a single 10s sample, 64.25 MiB working set (31.62 MiB private memory). These are observed values, not guarantees; see idle-measurement.json. The current Windows account has automatic Mango startup enabled. A real sign-in/reboot test remains pending.
+
+## Activation troubleshooting
+Alt is enabled in the current installation. Tap and release Alt with files selected in the foreground Explorer window; holding it longer or moving the pointer no longer invalidates the tap. Settings also allow F8 or Ctrl+Space. Mango's home/settings show keyboard-listener health and the last activation stage, including selected-file count. These status fields contain no keystroke history or filenames.
+Fn is not a standard keyboard shortcut on every keyboard. A real Windows OEM Fn-event test on this machine registered successfully but received zero Fn events when the user pressed Fn. The user selected Alt instead. To repeat the optional test, install requirements-diagnostics.txt and run tools/diagnose_fn.py; the WinRT modules are not part of the normal app startup path.

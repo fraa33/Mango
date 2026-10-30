@@ -7,3 +7,6 @@
 - User requested auto-start enabled, background startup, adaptive sectors and mandatory sibling output. Use per-user Run key with --background, preserve ability to disable in settings, and ignore old custom-output preference in UI jobs. Codec imports deferred until conversion/target detection. No services or idle polling added.
 
 - 2026-10-30 user requests Alt instead of Shift. Alt tap / drag+Alt replace Shift activation. No Alt+Enter shortcut, to preserve native Explorer properties behavior. Observe without swallowing events; Windows Alt-menu behavior still needs hands-on testing.
+
+- Fn investigated via documented Windows.UI.Input.SystemButtonEventController, not guessed virtual-key codes. This keyboard produced no native Fn events during user test. User chose Alt again. Keep Fn code only as an optional diagnostic utility (requirements-diagnostics.txt); no WinRT dependency loaded by Mango during normal use.
+- Keep only constant-time key/state observation in the low-level hook; GUI context and Shell automation run in an explicit queued main-thread QObject slot. Expose last activation status instead of silently dropping all errors. Native input is not suppressed.

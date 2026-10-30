@@ -1,0 +1,4 @@
+winrt-runtime==3.2.1
+winrt-Windows.Foundation==3.2.1
+winrt-Windows.System==3.2.1
+winrt-Windows.UI.Input==3.2.1
