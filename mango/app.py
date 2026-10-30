@@ -28,7 +28,7 @@ class Mango:
         self.icon=QIcon(pix); app.setWindowIcon(self.icon)
         self.wheel=Wheel(); self.wheel.chosen.connect(self.start)
         self.keyboard=Keyboard(); self.keyboard.activate.connect(self.activate); self.keyboard.escape.connect(self.wheel.hide)
-        self.keyboard.shift_only=self.settings.value('shift',True,type=bool); self.keyboard.start()
+        self.keyboard.alt_only=self.settings.value('alt',True,type=bool); self.keyboard.start()
         self.tray=QSystemTrayIcon(self.icon,app); self.tray.setToolTip('Mango · local file conversion')
         menu=QMenu(); enabled=menu.addAction('Enable Mango'); enabled.setCheckable(True); enabled.setChecked(True); enabled.toggled.connect(self.enable)
         menu.addAction('Convert files…',self.pick); menu.addAction('Settings…',self.preferences); menu.addAction('Recent conversion',self.status); menu.addSeparator(); menu.addAction('Exit',self.exit)
@@ -37,7 +37,7 @@ class Mango:
         if '--smoke-test' not in sys.argv:
             if not self.settings.contains('startup'): self.settings.setValue('startup',True)
             configure_startup(self.settings.value('startup',True,type=bool))
-        if '--background' not in sys.argv: self.tray.showMessage('Mango is ready','Select files in Explorer and tap Shift, or use Shift + Enter. Right-click Mango for settings.')
+        if '--background' not in sys.argv: self.tray.showMessage('Mango is ready','Select files in Explorer and tap Alt. Right-click Mango for settings.')
         if '--smoke-test' not in sys.argv and '--background' not in sys.argv: self.home()
     def home(self):
         if hasattr(self,'home_dialog'):
@@ -47,7 +47,7 @@ class Mango:
         layout=QVBoxLayout(d); layout.setContentsMargins(30,25,30,25); layout.setSpacing(18)
         title=QLabel('Mango'); title.setStyleSheet('font-size:32px;color:#f5a84b;font-weight:600'); layout.addWidget(title)
         subtitle=QLabel('Your files. One small wheel.'); subtitle.setStyleSheet('font-size:18px'); layout.addWidget(subtitle)
-        description=QLabel('Select a file in Explorer, then tap Shift.\nOr start dragging it and press Shift.\nChoose a format on the circular wheel.'); description.setWordWrap(True); layout.addWidget(description)
+        description=QLabel('Select a file in Explorer, then tap Alt.\nOr start dragging it and press Alt.\nChoose a format on the circular wheel.'); description.setWordWrap(True); layout.addWidget(description)
         formats=QLabel('WEBP   /   PDF   /   MD   /   TXT   /   PNG'); formats.setStyleSheet('color:#f5a84b'); layout.addWidget(formats)
         button=QPushButton('Choose a file and open conversion wheel'); button.clicked.connect(self.pick); layout.addWidget(button)
         hint=QLabel('Only available formats appear for the selected file.\nClosing this window keeps Mango in the system tray.'); hint.setWordWrap(True); hint.setStyleSheet('color:#b5b7ad;font-size:11px'); layout.addWidget(hint)
@@ -97,8 +97,8 @@ class Mango:
     def preferences(self):
         d=QDialog(); d.setWindowTitle('Mango · Settings'); d.setMinimumWidth(390); layout=QVBoxLayout(d)
         layout.addWidget(QLabel('Mango\nLocal files. A little less friction.'))
-        shift=QCheckBox('Activate on a standalone Shift tap'); shift.setChecked(self.keyboard.shift_only); layout.addWidget(shift)
-        layout.addWidget(QLabel('Shift + Enter remains available. Drag + Shift opens the wheel.'))
+        alt=QCheckBox('Activate on a standalone Alt tap'); alt.setChecked(self.keyboard.alt_only); layout.addWidget(alt)
+        layout.addWidget(QLabel('Drag a file and tap Alt to open the wheel.'))
         theme=QComboBox(); theme.addItems(['Dark','Light','System']); theme.setCurrentText(self.settings.value('theme','Dark')); layout.addWidget(theme)
         reduced=QCheckBox('Reduce motion'); reduced.setChecked(self.settings.value('reduced',False,type=bool)); layout.addWidget(reduced)
         layout.addWidget(QLabel('Output: always beside the original file.'))
@@ -106,7 +106,7 @@ class Mango:
         layout.addWidget(QLabel('JPEG, BMP and PDF flatten transparency onto white.\nAnimated image input exports its first frame.\nAll processing stays on this computer.'))
         save=QPushButton('Save settings'); layout.addWidget(save)
         def persist():
-            self.settings.setValue('shift',shift.isChecked()); self.keyboard.shift_only=shift.isChecked()
+            self.settings.setValue('alt',alt.isChecked()); self.keyboard.alt_only=alt.isChecked()
             self.settings.setValue('theme',theme.currentText()); self.settings.setValue('reduced',reduced.isChecked())
             configure_startup(startup.isChecked())
             self.settings.setValue('startup',startup.isChecked()); self.apply_theme(); d.accept()

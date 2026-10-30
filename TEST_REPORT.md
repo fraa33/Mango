@@ -49,3 +49,6 @@ Updated packaged executable: smoke test performed real Markdown-to-PDF/PNG/WEBP/
   "WorkingSetMiB": 64.25,
   "PrivateMemoryMiB": 31.62
 }
+
+## Alt activation update (2026-10-30)
+22 tests PASS. Seven hook-callback regression cases cover left/right Alt, Shift ignored, drag+Alt, Alt+Tab suppression of Mango activation, Ctrl+Alt/AltGr exclusion, and Alt+Enter excluded. No injected physical keys or real Explorer gestures were tested. Native keyboard events remain unsuppressed, including Windows Alt menu handling.

@@ -4,7 +4,7 @@ Mango is a native Windows tray utility for local, source-preserving file convers
 ## Run
 Launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
 
-Select a file in Explorer and tap Shift, then click a radial format. Shift + Enter also opens the wheel. During an Explorer drag, press Shift and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
+Select a file in Explorer and tap Alt, then click a radial format. During an Explorer drag, press Alt and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert filesâ€¦** in the tray for explicit file selection.
 
 Outputs always go beside their respective originals, including batches spanning multiple folders. Existing names receive `(2)`, `(3)`, etc. Originals are never modified. Failed temporary outputs are removed. A cancelled batch retains already completed outputs.
 
@@ -16,7 +16,7 @@ Outputs always go beside their respective originals, including batches spanning 
 - Unsupported or incompatible mixed selections have no targets. Markdown and UTF-8 TXT inputs export PDF, PNG, WEBP and text. Markdown-to-TXT strips markup; TXT-to-MD escapes literal syntax. PDF-to-MD currently extracts plain text without reconstructing headings/tables. No OCR; image-to-MD/TXT are unavailable. Text documents render all pages into separate images. Embedded images/resources and raw HTML styling are omitted; all conversion stays local. Office formats remain unsupported.
 
 ## Settings
-Tray settings control Shift-only activation, appearance, reduced motion and per-user Windows startup. Shift + Enter and drag + Shift remain available. Settings use the current-user Windows registry through Qt QSettings. Startup is enabled by default and can be disabled in settings. Windows startup uses --background: no home window or startup balloon. Codec libraries load only on demand. Hidden wheels stop their timers and animations; completion animations run only while visible. No idle polling is used. No uploads, telemetry or runtime network operations.
+Tray settings control Alt-only activation, appearance, reduced motion and per-user Windows startup. Drag + Alt remains available. Settings use the current-user Windows registry through Qt QSettings. Startup is enabled by default and can be disabled in settings. Windows startup uses --background: no home window or startup balloon. Codec libraries load only on demand. Hidden wheels stop their timers and animations; completion animations run only while visible. No idle polling is used. No uploads, telemetry or runtime network operations.
 
 ## Development
 Python 3.10+ on Windows:
@@ -32,7 +32,7 @@ See TEST_REPORT.md for evidence and outstanding validation, DECISIONS.md for arc
 ## Limitations
 Desktop Shell selection requires further validation. Shell automation may fail for virtual folders or unsupported Explorer tab configurations. Selected paths are only a preview during dragging; actual dropped URLs determine conversion. Qt supplies the Windows OLE drop target. A drop outside Mango cancels Mango conversion; Explorer retains its own normal move/copy semantics. Mango does not intercept or cancel an unrelated Explorer drop. Escape during a real drag also follows Explorer behavior.
 
-Shift is observed, never swallowed. Editable focus and other applications are excluded, but multiselection, renaming, address bars and keyboard behavior require hands-on regression testing. Native selection lookup currently runs on the UI thread; slow Shell/network providers may delay activation. Progress reports files, not FFmpeg timeline percentage. Pillow operations cannot be interrupted mid-codec; cancellation takes effect before publication. Simultaneous successful earlier batch outputs are not rolled back on later errors.
+Alt is observed, never swallowed. Editable focus and other applications are excluded, but multiselection, renaming, address bars and keyboard behavior require hands-on regression testing. Native selection lookup currently runs on the UI thread; slow Shell/network providers may delay activation. Progress reports files, not FFmpeg timeline percentage. Pillow operations cannot be interrupted mid-codec; cancellation takes effect before publication. Simultaneous successful earlier batch outputs are not rolled back on later errors.
 
 Optional per-user installation: run Install-Mango.ps1 in PowerShell. It copies the built folder into LocalAppData Programs and creates a Start menu shortcut. The installation script is provided but has not been executed during validation.
 

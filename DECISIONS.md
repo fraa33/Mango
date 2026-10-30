@@ -5,3 +5,5 @@
 - Selected paths are a preview only during drag; actual dropped URLs are authoritative.
 
 - User requested auto-start enabled, background startup, adaptive sectors and mandatory sibling output. Use per-user Run key with --background, preserve ability to disable in settings, and ignore old custom-output preference in UI jobs. Codec imports deferred until conversion/target detection. No services or idle polling added.
+
+- 2026-10-30 user requests Alt instead of Shift. Alt tap / drag+Alt replace Shift activation. No Alt+Enter shortcut, to preserve native Explorer properties behavior. Observe without swallowing events; Windows Alt-menu behavior still needs hands-on testing.

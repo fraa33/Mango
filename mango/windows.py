@@ -55,7 +55,7 @@ class Keyboard(QThread):
     activate=Signal(int,bool)
     escape=Signal()
     def __init__(self):
-        super().__init__(); self.enabled=True; self.shift_only=True; self.thread_id=0; self.hook=None
+        super().__init__(); self.enabled=True; self.alt_only=True; self.thread_id=0; self.hook=None
     def run(self):
         self.thread_id=k.GetCurrentThreadId()
         self.started_at=0; self.context=0; self.chord=False; self.origin=(0,0)
@@ -66,21 +66,20 @@ class Keyboard(QThread):
                     down=wparam in (0x100,0x104)
                     if not event.flags & 0x10:
                         if event.vk==27 and down: self.escape.emit()
-                        if event.vk in (160,161):
+                        if event.vk in (164,165):
                             if down and not self.started_at:
                                 self.started_at=time.monotonic(); self.context=explorer_context() or 0
-                                self.chord=any(u.GetAsyncKeyState(v)&0x8000 for v in (17,18,91,92))
+                                self.chord=any(u.GetAsyncKeyState(v)&0x8000 for v in (16,17,91,92))
                                 self.origin=win32gui.GetCursorPos()
                                 if self.enabled and self.context and u.GetAsyncKeyState(1)&0x8000:
                                     self.activate.emit(self.context,True); self.chord=True
                             elif not down:
                                 moved=sum((a-b)**2 for a,b in zip(self.origin,win32gui.GetCursorPos()))>36
-                                if self.enabled and self.shift_only and self.context and not self.chord and not moved and time.monotonic()-self.started_at<.6 and not u.GetAsyncKeyState(1)&0x8000:
+                                if self.enabled and self.alt_only and self.context and not self.chord and not moved and time.monotonic()-self.started_at<.6 and not u.GetAsyncKeyState(1)&0x8000:
                                     self.activate.emit(self.context,False)
                                 self.started_at=0
                         elif down and self.started_at:
                             self.chord=True
-                            if event.vk==13 and self.enabled and self.context: self.activate.emit(self.context,False)
             except Exception: pass
             return u.CallNextHookEx(self.hook,code,wparam,lparam)
         self.callback=HOOKPROC(callback)
