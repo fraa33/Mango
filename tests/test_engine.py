@@ -17,6 +17,26 @@ def test_transparency(tmp_path):
     result=convert([source],'jpg')[0]
     with Image.open(result) as im: assert min(im.getpixel((0,0)))>245
 
+def test_cmyk_jpeg_to_png(tmp_path):
+    source=tmp_path/'print.JPEG'
+    Image.new('CMYK',(8,8),(0,255,255,0)).save(source)
+    result=convert([source],'png')[0]
+    with Image.open(result) as im:
+        assert im.format=='PNG' and im.mode=='RGB'
+        assert im.getpixel((0,0))==(255,0,0)
+
+def test_png_ico(tmp_path):
+    source=tmp_path/'icon.png'
+    Image.new('RGBA',(400,200),(255,128,0,180)).save(source)
+    original=source.read_bytes()
+    result=convert([source],'ico')[0]
+    with Image.open(result) as im:
+        assert im.format=='ICO'
+        assert im.ico.sizes()=={(n,n) for n in (16,24,32,48,64,128,256)}
+        assert im.convert('RGBA').getpixel((0,0))[3]==0
+        assert im.convert('RGBA').getpixel((128,128))[3]==180
+    assert source.read_bytes()==original
+
 def test_batch_pdf(tmp_path):
     import pymupdf
     paths=[]

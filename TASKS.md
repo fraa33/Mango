@@ -24,3 +24,8 @@
 - [x] Native Fn diagnostic: API registers, physical Fn produces zero events on this keyboard (user confirmed)
 - [x] Return to Alt; expose hook/selection diagnostics and relax tap timing; 30 tests pass
 - [x] User confirmed physical Alt activation opens wheel with current packaged build
+
+- [x] MP4 to MP3, MP3 to MP4 and PNG to ICO exposed in adaptive wheel; engine regressions pass (33 total), executable rebuilt and smoke passed.
+- [ ] Physical Explorer click/drop acceptance for MP3/MP4/ICO targets
+
+- [x] Expose JPG/JPEG to PNG and PNG to JPG in the wheel; verify conversion and wheel options with automated tests.

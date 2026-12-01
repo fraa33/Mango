@@ -5,22 +5,28 @@ from PySide6.QtGui import QColor,QPainter,QPainterPath,QPen,QFont,QCursor
 from PySide6.QtWidgets import QWidget,QApplication
 from .engine import common_targets
 
+WHEEL_TARGETS = ['webp','pdf','md','txt','png','jpg','mp3','mp4','ico','compress','resize','merge']
+WHEEL_SIZE = 370
+DRAWING_SIZE = 390
+
 class Wheel(QWidget):
     chosen=Signal(list,str)
     def __init__(self):
         super().__init__(None,Qt.Tool|Qt.FramelessWindowHint|Qt.WindowStaysOnTopHint|Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAcceptDrops(True); self.setMouseTracking(True); self.resize(390,390)
+        self.setAcceptDrops(True); self.setMouseTracking(True); self.setFixedSize(WHEEL_SIZE, WHEEL_SIZE)
         self.paths=[]; self.options=[]; self.hover=-1; self.dark=True; self.dragging=False; self.reduced=False
         self.timeout=QTimer(self); self.timeout.setSingleShot(True); self.timeout.timeout.connect(self.hide)
         self.watch=QTimer(self); self.watch.timeout.connect(self.check_drag)
         self.animation=QPropertyAnimation(self,b'windowOpacity',self); self.animation.setDuration(140)
     def open(self,paths,dragging=False):
-        self.paths=paths; self.available=common_targets(paths); self.options=[x for x in ['webp','pdf','md','txt','png'] if x in self.available]; self.hover=-1; self.dragging=dragging
+        self.paths=paths; self.available=common_targets(paths); self.options=[x for x in WHEEL_TARGETS if x in self.available]; self.hover=-1; self.dragging=dragging
         if not self.options: return False
         point=QCursor.pos(); screen=QApplication.screenAt(point) or QApplication.primaryScreen(); area=screen.availableGeometry()
-        self.move(max(area.left(),min(point.x()-195,area.right()-389)),max(area.top(),min(point.y()-195,area.bottom()-389)))
+        x = max(area.left(), min(point.x() - self.width() // 2, area.right() + 1 - self.width()))
+        y = max(area.top(), min(point.y() - self.height() // 2, area.bottom() + 1 - self.height()))
+        self.move(x, y)
         self.show(); self.raise_(); self.timeout.start(15000)
         if not self.reduced:
             self.animation.stop(); self.animation.setStartValue(0.0); self.animation.setEndValue(1.0); self.animation.start()
@@ -35,7 +41,8 @@ class Wheel(QWidget):
         if not u.GetAsyncKeyState(1)&0x8000:
             self.watch.stop(); self.hide()
     def sector(self,pos):
-        dx,dy=pos.x()-195,pos.y()-195
+        dx = (pos.x() / self.width() - 0.5) * DRAWING_SIZE
+        dy = (pos.y() / self.height() - 0.5) * DRAWING_SIZE
         if not 83<=math.hypot(dx,dy)<=177 or not self.options: return -1
         angle=(math.degrees(math.atan2(dy,dx))+90)%360
         return int(angle/(360/len(self.options)))
@@ -48,7 +55,7 @@ class Wheel(QWidget):
             self.hide()
     def dragEnterEvent(self,e):
         paths=[url.toLocalFile() for url in e.mimeData().urls() if url.isLocalFile()]
-        options=[x for x in ['webp','pdf','md','txt','png'] if x in common_targets(paths)]
+        options=[x for x in WHEEL_TARGETS if x in common_targets(paths)]
         if options:
             self.paths=paths; self.available=options; self.options=options; self.hover=-1; self.dragging=True
             e.setDropAction(Qt.CopyAction); e.accept(); self.update()
@@ -66,6 +73,7 @@ class Wheel(QWidget):
         self.watch.stop(); self.hide()
     def paintEvent(self,event):
         p=QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        p.setWindow(0, 0, DRAWING_SIZE, DRAWING_SIZE)
         bg=QColor('#242623' if self.dark else '#faf8f1'); fg=QColor('#f5f2e9' if self.dark else '#292c25')
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(0,0,0,25)); p.drawEllipse(QRectF(10,12,370,370))

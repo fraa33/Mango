@@ -2,16 +2,18 @@
 Mango is a native Windows tray utility for local, source-preserving file conversion. This is an initial functional build, not a fully verified 1.0 release.
 
 ## Run
-Launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
+Download `Mango-Windows-x64.zip` from the private repository Releases page, extract the complete folder and launch `Mango\Mango.exe`. For a local build, launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG / JPG / MP3 / MP4 / ICO. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
 
-Select a file in Explorer and tap Alt, then click a radial format. During an Explorer drag, press Alt and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
+Select a file in Explorer and tap Alt, then click a radial format. During an Explorer drag, press Alt and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert filesâ€¦** in the tray for explicit file selection.
 
 Outputs always go beside their respective originals, including batches spanning multiple folders. Existing names receive `(2)`, `(3)`, etc. Originals are never modified. Failed temporary outputs are removed. A cancelled batch retains already completed outputs.
 
 ## Formats
 - Images: JPEG, PNG, WebP, BMP, TIFF, AVIF, HEIC/HEIF input through Pillow/HEIF. Outputs are codec-dependent and listed dynamically. JPEG/BMP/PDF flatten alpha onto white. EXIF orientation is applied; ICC profiles are passed to image encoders. Animated/multipage image input currently exports its first frame.
+- Choose PNG for JPG or JPEG input, or JPG for PNG input. Mango saves the converted image beside the original.
+- PNG to ICO creates a transparent square icon with 16/24/32/48/64/128/256px sizes, preserving aspect ratio.
 - Multiple images to one PDF. PDF to PNG/JPEG (all pages, 144 dpi), text extraction, split into single pages, extract selected pages into individual PDFs, merge selected PDFs. No OCR or editable PDF-to-DOCX.
-- Audio: MP3, WAV, FLAC, OGG, M4A, AAC, Opus.
+- Audio: MP3, WAV, FLAC, OGG, M4A, AAC, Opus. MP3 to MP4 creates a black 640x360 video with AAC audio.
 - Video: MP4, MOV, MKV, WebM, AVI input; MP4, WebM, MOV, MKV, GIF, MP3/WAV extraction. Requires **FFmpeg and FFprobe on PATH**. The tested machine has these installed. They are not redistributed. GIF uses a simple 12 fps / 640px conversion; no palette optimization. No hardware acceleration.
 - Unsupported or incompatible mixed selections have no targets. Markdown and UTF-8 TXT inputs export PDF, PNG, WEBP and text. Markdown-to-TXT strips markup; TXT-to-MD escapes literal syntax. PDF-to-MD currently extracts plain text without reconstructing headings/tables. No OCR; image-to-MD/TXT are unavailable. Text documents render all pages into separate images. Embedded images/resources and raw HTML styling are omitted; all conversion stays local. Office formats remain unsupported.
 
@@ -25,7 +27,7 @@ uv venv .venv
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt pytest pyinstaller
 .venv/Scripts/python.exe main.py
 .venv/Scripts/python.exe -m pytest -q
-.venv/Scripts/python.exe -m PyInstaller --noconfirm --windowed --name Mango --collect-all pillow_heif --collect-all pymupdf --collect-all markdown main.py
+.venv/Scripts/python.exe -m PyInstaller --noconfirm Mango.spec
 ```
 See TEST_REPORT.md for evidence and outstanding validation, DECISIONS.md for architecture, and THIRD_PARTY.md for licensing. This application is unsigned.
 
@@ -38,7 +40,7 @@ Optional per-user installation: run Install-Mango.ps1 in PowerShell. It copies t
 
 Conversion feedback now uses an animated file card and a completion check only after output validation/publication. Reduced motion disables animation. Output location is always the original folder; the former custom output setting is ignored by the UI.
 
-Measured packaged background idle on this machine: ~0.16% of one CPU core over a single 10s sample, 64.25 MiB working set (31.62 MiB private memory). These are observed values, not guarantees; see idle-measurement.json. The current Windows account has automatic Mango startup enabled. A real sign-in/reboot test remains pending.
+Measured packaged background idle on this machine: ~0.16% of one CPU core over a single 10s sample, 64.25 MiB working set (31.62 MiB private memory). These are observed values, not guarantees; see TEST_REPORT.md. The current Windows account has automatic Mango startup enabled. A real sign-in/reboot test remains pending.
 
 ## Activation troubleshooting
 Alt is enabled in the current installation. Tap and release Alt with files selected in the foreground Explorer window; holding it longer or moving the pointer no longer invalidates the tap. Settings also allow F8 or Ctrl+Space. Mango's home/settings show keyboard-listener health and the last activation stage, including selected-file count. These status fields contain no keystroke history or filenames.

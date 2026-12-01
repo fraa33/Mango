@@ -18,8 +18,19 @@ def test_pdf_hides_source_format(tmp_path):
     with pymupdf.open() as doc:doc.new_page();doc.save(p)
     qt=app();w=Wheel();w.reduced=True
     assert w.open([str(p)])
-    assert w.options==['webp','md','txt','png']
+    assert w.options==['webp','md','txt','png','jpg','compress']
     w.hide();assert not w.watch.isActive() and not w.timeout.isActive()
+
+def test_requested_wheel_targets(tmp_path,monkeypatch):
+    import mango.engine as engine
+    monkeypatch.setattr(engine.shutil,'which',lambda name:name)
+    qt=app();w=Wheel();w.reduced=True
+    for extension,target in [('mp4','mp3'),('mp3','mp4'),('png','ico'),('png','jpg'),('jpg','png'),('jpeg','png')]:
+        source=tmp_path/('input.'+extension);source.write_bytes(b'fixture')
+        assert w.open([str(source)])
+        assert target in w.options
+        assert ('jpg' if extension == 'jpeg' else extension) not in w.options
+        w.hide()
 
 def test_job_always_saves_beside_source(tmp_path):
     qt=app();dirs=[tmp_path/'one',tmp_path/'two'];sources=[]

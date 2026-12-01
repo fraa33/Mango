@@ -2,6 +2,25 @@ import shutil,subprocess
 import pytest
 from mango.engine import convert
 
+def streams(path):
+    import json
+    result=subprocess.run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)],capture_output=True,text=True,check=True)
+    return json.loads(result.stdout)
+
+@pytest.mark.skipif(not (shutil.which('ffmpeg') and shutil.which('ffprobe')),reason='FFmpeg/FFprobe absent')
+def test_mp3_mp4_roundtrip(tmp_path):
+    source=tmp_path/'tone.mp3'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=frequency=440:duration=1',str(source)],check=True)
+    original=source.read_bytes()
+    video=convert([source],'mp4')[0]
+    info=streams(video)
+    assert {s['codec_type'] for s in info['streams']}=={'video','audio'}
+    assert 0.9 <= float(info['format']['duration']) <= 3
+    audio=convert([video],'mp3')[0]
+    assert audio.name=='tone (2).mp3'
+    assert [s['codec_type'] for s in streams(audio)['streams']]==['audio']
+    assert source.read_bytes()==original
+
 @pytest.mark.skipif(not shutil.which('ffmpeg'),reason='FFmpeg absent')
 def test_media(tmp_path):
     audio=tmp_path/'tone.wav'

@@ -3,5 +3,8 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
-*.spec
 build.log
+/Mango.lnk
+/fn-diagnostic.json
+/idle-measurement.json
+/*-preview.png

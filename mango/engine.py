@@ -14,19 +14,23 @@ def load_images():
         Image.init()
 
 IMAGES = {'.jpg','.jpeg','.png','.webp','.bmp','.tif','.tiff','.avif','.heic','.heif'}
+COMPRESS_IMAGES = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
 AUDIO = {'.mp3','.wav','.flac','.ogg','.m4a','.aac','.opus'}
 VIDEO = {'.mp4','.mov','.mkv','.webm','.avi'}
 FORMATS = {'jpg':'JPEG','png':'PNG','webp':'WEBP','bmp':'BMP','tiff':'TIFF','avif':'AVIF','pdf':'PDF'}
 
 def targets(path):
     ext = Path(path).suffix.lower()
+    if ext == '.jpeg': ext = '.jpg'
     if ext in IMAGES:
         load_images()
-        return [k for k,v in FORMATS.items() if v in Image.SAVE and '.'+k != ext]
+        result = [k for k,v in FORMATS.items() if v in Image.SAVE and '.'+k != ext]
+        if ext == '.png' and 'ICO' in Image.SAVE: result.append('ico')
+        return result
     if ext in {'.md','.txt'}: return [x for x in ['webp','pdf','md','txt','png'] if '.'+x != ext]
     if ext == '.pdf': return ['webp','png','jpg','md','txt','split','extract']
     if shutil.which('ffmpeg') and shutil.which('ffprobe'):
-        if ext in AUDIO: return [x for x in ['mp3','wav','flac','ogg','m4a','aac','opus'] if '.'+x != ext]
+        if ext in AUDIO: return [x for x in ['mp3','wav','flac','ogg','m4a','aac','opus'] if '.'+x != ext] + (['mp4'] if ext == '.mp3' else [])
         if ext in VIDEO: return [x for x in ['mp4','webm','mov','mkv','gif','mp3','wav'] if '.'+x != ext]
     return []
 
@@ -34,10 +38,41 @@ def common_targets(paths):
     if not paths or any(not Path(p).is_file() for p in paths): return []
     first = targets(paths[0])
     result = [x for x in first if all(x in targets(p) for p in paths[1:])]
+    extensions = {Path(p).suffix.lower() for p in paths}
+    if extensions <= (COMPRESS_IMAGES.keys() | {'.pdf'}): result.append('compress')
+    if len(paths) > 1 and extensions <= IMAGES: result.append('resize')
     if len(paths)>1 and all(Path(p).suffix.lower()=='.pdf' for p in paths): result.append('merge')
     return result
 
 class Cancelled(Exception): pass
+class NoSavings(Exception): pass
+
+def optimize_file(source, out, max_edge):
+    extension = source.suffix.lower()
+    if extension == '.pdf':
+        import pymupdf
+        with pymupdf.open(source) as document:
+            if document.needs_pass:
+                raise ValueError('Password-protected PDF')
+            document.save(out, garbage=4, deflate=True, encryption=pymupdf.PDF_ENCRYPT_KEEP)
+    else:
+        with Image.open(source) as original:
+            if getattr(original, 'n_frames', 1) > 1:
+                raise ValueError(f'Animated or multipage image: {source.name}')
+            image = ImageOps.exif_transpose(original)
+            if max_edge is not None:
+                image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+                image.convert('RGBA' if 'A' in image.getbands() or 'transparency' in image.info else 'RGB').save(
+                    out, 'PNG', optimize=True, icc_profile=original.info.get('icc_profile'))
+            else:
+                options = {'optimize': True} if extension != '.webp' else {'method': 4}
+                if extension != '.png':
+                    options['quality'] = 75
+                if extension in {'.jpg', '.jpeg'}:
+                    image = flatten(image)
+                image.save(out, COMPRESS_IMAGES[extension], icc_profile=original.info.get('icc_profile'), **options)
+    if max_edge is None and out.stat().st_size >= source.stat().st_size:
+        raise NoSavings
 
 def publish(temp, source, extension, output_dir=None):
     folder = Path(output_dir) if output_dir else source.parent
@@ -69,11 +104,13 @@ def flatten(image):
     background.paste(rgba,mask=rgba.getchannel('A'))
     return background
 
-def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None, pages=None):
+def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None, pages=None, max_edge=None):
     cancel=cancel or threading.Event()
     paths=[Path(p) for p in paths]
     load_images()
     if target not in common_targets(paths): raise ValueError('Unsupported selection or target')
+    if target == 'resize' and (type(max_edge) is not int or max_edge < 1):
+        raise ValueError('Enter a positive maximum size')
     outputs=[]
     def save(source,ext,writer):
         if cancel.is_set(): raise Cancelled('Cancelled')
@@ -84,9 +121,11 @@ def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None
         from pypdf import PdfWriter
         def merge(out):
             with PdfWriter() as writer:
-                for p in paths: writer.append(p)
+                for p in paths:
+                    if cancel.is_set(): raise Cancelled('Cancelled')
+                    writer.append(p)
                 writer.write(out)
-        save(paths[0],'pdf',merge)
+        save(paths[0].with_stem(paths[0].stem + ' - merged'),'pdf',merge)
         return outputs
     if target=='pdf' and all(p.suffix.lower() in IMAGES for p in paths):
         def pdf(out):
@@ -102,12 +141,28 @@ def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None
         return outputs
     for index,source in enumerate(paths):
         progress(index,len(paths),source.name)
-        if source.suffix.lower() in IMAGES:
+        if target in {'compress', 'resize'}:
+            resizing = target == 'resize'
+            output_name = source.with_stem(source.stem + (' - resized' if resizing else ' - compressed'))
+            try:
+                save(output_name, 'png' if resizing else source.suffix[1:],
+                     lambda out: optimize_file(source, out, max_edge if resizing else None))
+            except NoSavings:
+                continue
+        elif source.suffix.lower() in IMAGES:
             def image(out):
                 with Image.open(source) as original:
                     im=ImageOps.exif_transpose(original)
+                    icc_profile=original.info.get('icc_profile')
+                    if target == 'png' and im.mode == 'CMYK':
+                        im=im.convert('RGB')
+                        icc_profile=None
                     if target in {'jpg','bmp'}: im=flatten(im)
-                    im.save(out,FORMATS[target],quality=92,icc_profile=original.info.get('icc_profile'))
+                    if target == 'ico':
+                        im=ImageOps.pad(im.convert('RGBA'),(256,256),color=(0,0,0,0))
+                        im.save(out,'ICO',sizes=[(n,n) for n in (16,24,32,48,64,128,256)])
+                    else:
+                        im.save(out,FORMATS[target],quality=92,icc_profile=icc_profile)
                 with Image.open(out) as check: check.verify()
             save(source,target,image)
         elif source.suffix.lower() in {'.md','.txt'}:
@@ -183,7 +238,11 @@ def convert(paths, target, cancel=None, progress=lambda *a:None, output_dir=None
                 probe=subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_type','-of','csv=p=0',str(source)],capture_output=True,text=True,creationflags=subprocess.CREATE_NO_WINDOW)
                 if probe.returncode: raise ValueError('FFprobe could not read the source')
                 if target in AUDIO_TARGETS and 'audio' not in probe.stdout: raise ValueError('Source has no audio stream')
-                args=['ffmpeg','-v','error','-nostdin','-y','-i',str(source),'-map_metadata','0']
+                args=['ffmpeg','-v','error','-nostdin','-y','-i',str(source)]
+                if source.suffix.lower()=='.mp3' and target=='mp4':
+                    if 'audio' not in probe.stdout: raise ValueError('Source has no audio stream')
+                    args+=['-f','lavfi','-i','color=c=black:s=640x360:r=1','-map','1:v:0','-map','0:a:0','-shortest']
+                args+=['-map_metadata','0']
                 if target in AUDIO_TARGETS: args+=['-vn']
                 elif target=='webm': args+=['-c:v','libvpx-vp9','-crf','32','-b:v','0','-c:a','libopus']
                 elif target in {'mp4','mov','mkv'}: args+=['-c:v','libx264','-crf','20','-pix_fmt','yuv420p','-c:a','aac']

@@ -24,7 +24,8 @@ def test_pdf_new_targets(tmp_path):
     assert 'Mango test' in convert([p],'md')[0].read_text(encoding='utf-8')
     with Image.open(convert([p],'webp')[0]) as im: assert im.format=='WEBP'
 
-def test_five_sector_wheel(tmp_path):
+def test_text_wheel_geometry(tmp_path):
+    from PySide6.QtCore import QPointF
     from PySide6.QtWidgets import QApplication
     from mango.wheel import Wheel
     app=QApplication.instance() or QApplication([])
@@ -33,4 +34,12 @@ def test_five_sector_wheel(tmp_path):
     assert w.open([str(p)])
     assert w.options==['webp','pdf','txt','png']
     assert 'md' not in w.available and 'pdf' in w.available
-    app.processEvents(); w.grab().save('wheel-preview.png'); w.hide()
+    app.processEvents()
+    assert w.width() == w.height() == 370
+    assert not w.grab().isNull()
+    assert w.sector(QPointF(185, 185)) == -1
+    assert w.sector(QPointF(185, 105)) == 0
+    assert w.sector(QPointF(185, 108)) == -1
+    assert w.sector(QPointF(18, 185)) == 3
+    assert w.sector(QPointF(16, 185)) == -1
+    w.hide()

@@ -1,8 +1,0 @@
-{
-    "ProcessId":  24252,
-    "IntervalSeconds":  10.006,
-    "CpuSeconds":  0.015625,
-    "CpuPercentOneCore":  0.1562,
-    "WorkingSetMiB":  64.25,
-    "PrivateMemoryMiB":  31.62
-}

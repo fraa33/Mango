@@ -2,6 +2,7 @@ import sys, threading, traceback, winreg
 from pathlib import Path
 from PySide6.QtCore import Qt,QSettings,QThread,Signal,QLockFile,QStandardPaths,QObject,Slot
 from PySide6.QtGui import QColor,QPainter,QPixmap,QIcon,QAction
+from PySide6.QtWidgets import QAbstractItemView, QDialogButtonBox, QListWidget, QListWidgetItem
 from PySide6.QtWidgets import (QApplication,QSystemTrayIcon,QMenu,QFileDialog,QDialog,QVBoxLayout,QLabel,QPushButton,QCheckBox,QComboBox,QLineEdit,QProgressBar,QInputDialog)
 from .engine import convert,Cancelled
 from .windows import Keyboard,selected_files,explorer_context
@@ -12,12 +13,25 @@ from .feedback import ConversionCard
 class Job(QThread):
     progress=Signal(int,int,str)
     result=Signal(str)
-    def __init__(self,paths,target,output,pages):
+    def __init__(self,paths,target,output,pages,max_edge=None):
         super().__init__(); self.paths=paths; self.target=target; self.output=output; self.pages=pages; self.cancel=threading.Event()
+        self.max_edge=max_edge
     def run(self):
         try:
-            outputs=convert(self.paths,self.target,self.cancel,self.progress.emit,None,self.pages)
-            self.result.emit(f'Created {len(outputs)} file(s)\n'+str(outputs[0]))
+            before=sum(Path(path).stat().st_size for path in self.paths) if self.target=='compress' else 0
+            outputs=convert(self.paths,self.target,self.cancel,self.progress.emit,None,self.pages,self.max_edge)
+            if not outputs:
+                self.result.emit(f'Already optimized ({before:,} bytes). No smaller copies created.')
+                return
+            message=f'Created {len(outputs)} file(s)\n{outputs[0]}'
+            if self.target=='compress':
+                after=sum(path.stat().st_size for path in outputs)
+                if len(outputs)==len(self.paths):
+                    message+=f'\n{before:,} → {after:,} bytes'
+                else:
+                    message+=f'\nInput total: {before:,} bytes · Copies: {after:,} bytes'
+                    message+=f'\nSkipped {len(self.paths)-len(outputs)} file(s) with no savings.'
+            self.result.emit(message)
         except Cancelled: self.result.emit('Cancelled. Completed files are retained.')
         except Exception as exc: self.result.emit('Conversion failed: '+str(exc))
 
@@ -52,7 +66,7 @@ class Mango(QObject):
         subtitle=QLabel('Your files. One small wheel.'); subtitle.setStyleSheet('font-size:18px'); layout.addWidget(subtitle)
         description=QLabel('Select a file in Explorer, then press '+self.shortcut_label()+'.\nOr start dragging it and press the same shortcut.\nChoose a format on the circular wheel.'); description.setWordWrap(True); layout.addWidget(description)
         formats=QLabel('WEBP   /   PDF   /   MD   /   TXT   /   PNG'); formats.setStyleSheet('color:#f5a84b'); layout.addWidget(formats)
-        button=QPushButton('Choose a file and open conversion wheel'); button.clicked.connect(self.pick); layout.addWidget(button)
+        button=QPushButton('Choose files and open conversion wheel'); button.clicked.connect(self.pick); layout.addWidget(button)
         hint=QLabel('Only available formats appear for the selected file.\nClosing this window keeps Mango in the system tray.'); hint.setWordWrap(True); hint.setStyleSheet('color:#b5b7ad;font-size:11px'); layout.addWidget(hint)
         self.health_label=QLabel();self.health_label.setWordWrap(True);self.health_label.setTextFormat(Qt.PlainText);self.health_label.setStyleSheet('color:#b5b7ad;font-size:11px');layout.addWidget(self.health_label);self.refresh_status()
         d.show()
@@ -93,18 +107,26 @@ class Mango(QObject):
             if not self.wheel.open(files): self.tray.showMessage('Mango','No shared supported conversion for this selection.')
     def start(self,paths,target):
         pages=None
+        max_edge=None
+        if target=='resize':
+            max_edge,ok=QInputDialog.getInt(None,'Mango · Resize images','Maximum width or height (pixels)',1600,1,32768)
+            if not ok:return
+        if target=='merge':
+            paths=self.choose_pdf_order(paths)
+            if not paths:return
         if target=='extract':
             text,ok=QInputDialog.getText(None,'Extract PDF pages','Page numbers, separated by commas (1, 3, 5):')
             if not ok:return
             try: pages=[int(x.strip())-1 for x in text.split(',')]
             except ValueError: self.tray.showMessage('Mango','Invalid page numbers'); return
         dialog=ConversionCard(target,self.wheel.reduced)
-        job=Job(paths,target,'',pages); self.jobs.append((job,dialog))
+        job=Job(paths,target,'',pages) if max_edge is None else Job(paths,target,'',pages,max_edge)
+        self.jobs.append((job,dialog))
         dialog.button.clicked.connect(job.cancel.set); dialog.rejected.connect(job.cancel.set)
         job.progress.connect(dialog.progress)
         def result(message):
             self.recent=message
-            success=message.startswith('Created ')
+            success=message.startswith(('Created ', 'Already optimized'))
             dialog.result(message,success)
             self.tray.showMessage('Mango',message)
         job.result.connect(result)
@@ -114,6 +136,25 @@ class Mango(QObject):
         self.cards.append(dialog)
         dialog.finished.connect(lambda *_:self.cards.remove(dialog) if dialog in self.cards else None)
         dialog.show(); job.start()
+    def choose_pdf_order(self, paths):
+        dialog=QDialog()
+        dialog.setWindowTitle('Mango · Merge PDFs')
+        dialog.resize(560,320)
+        layout=QVBoxLayout(dialog)
+        layout.addWidget(QLabel('Drag the PDFs into the order you want.'))
+        files=QListWidget()
+        files.setDragDropMode(QAbstractItemView.InternalMove)
+        for path in paths:
+            item=QListWidgetItem(str(path))
+            item.setData(Qt.UserRole,str(path))
+            files.addItem(item)
+        layout.addWidget(files)
+        buttons=QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText('Merge')
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        return [files.item(i).data(Qt.UserRole) for i in range(files.count())] if dialog.exec() else []
     def status(self): self.tray.showMessage('Mango',self.recent)
     def preferences(self):
         d=QDialog(); d.setWindowTitle('Mango · Settings'); d.setMinimumWidth(390); layout=QVBoxLayout(d)
