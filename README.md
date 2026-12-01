@@ -42,6 +42,18 @@ Conversion feedback now uses an animated file card and a completion check only a
 
 Measured packaged background idle on this machine: ~0.16% of one CPU core over a single 10s sample, 64.25 MiB working set (31.62 MiB private memory). These are observed values, not guarantees; see TEST_REPORT.md. The current Windows account has automatic Mango startup enabled. A real sign-in/reboot test remains pending.
 
+## Manual conversion verification
+
+Use disposable copies of representative files for this check; do not test against the only copy of important documents.
+
+1. Convert a PNG to JPG and check that the source remains unchanged and that transparency is flattened onto white.
+2. Repeat the conversion and confirm that the first output is not overwritten; a numbered filename should be created.
+3. Try a batch with inputs in separate folders and check that each output appears beside its own source.
+4. Cancel a batch and confirm that completed outputs remain, while unfinished temporary outputs are not published.
+5. For audio or video, verify that FFmpeg and FFprobe are available on PATH and play the resulting file before relying on it.
+
+These are manual checks to run, not newly verified test results.
+
 ## Activation troubleshooting
 Alt is enabled in the current installation. Tap and release Alt with files selected in the foreground Explorer window; holding it longer or moving the pointer no longer invalidates the tap. Settings also allow F8 or Ctrl+Space. Mango's home/settings show keyboard-listener health and the last activation stage, including selected-file count. These status fields contain no keystroke history or filenames.
 Fn is not a standard keyboard shortcut on every keyboard. A real Windows OEM Fn-event test on this machine registered successfully but received zero Fn events when the user pressed Fn. The user selected Alt instead. To repeat the optional test, install requirements-diagnostics.txt and run tools/diagnose_fn.py; the WinRT modules are not part of the normal app startup path.
