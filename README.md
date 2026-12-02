@@ -2,7 +2,7 @@
 Mango is a native Windows tray utility for local, source-preserving file conversion. This is an initial functional build, not a fully verified 1.0 release.
 
 ## Run
-Download `Mango-Windows-x64.zip` from the private repository Releases page, extract the complete folder and launch `Mango\Mango.exe`. For a local build, launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG / JPG / MP3 / MP4 / ICO. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
+If `Mango-Windows-x64.zip` is available on the [Releases page](https://github.com/fraa33/Mango/releases), download it, extract the complete folder and launch `Mango\Mango.exe`. If no packaged release is available, follow the development instructions below to build locally. For a local build, launch `dist\Mango\Mango.exe`. A visible Mango launch screen opens; choose a file to open the adaptive wheel with available targets from WEBP / PDF / MD / TXT / PNG / JPG / MP3 / MP4 / ICO. Unsupported targets and the source format are omitted. The tray icon also opens this screen. Keep the complete Mango folder, including `_internal`. No Python installation is needed for the packaged build. Right-click the orange **m** tray icon.
 
 Select a file in Explorer and tap Alt, then click a radial format. During an Explorer drag, press Alt and drop onto a format. Escape dismisses the wheel. **Explorer interaction modes are implemented but not interactively verified.** Use **Convert files…** in the tray for explicit file selection.
 
@@ -21,15 +21,23 @@ Outputs always go beside their respective originals, including batches spanning 
 Tray settings control Alt-only activation, appearance, reduced motion and per-user Windows startup. Drag + Alt remains available. Settings use the current-user Windows registry through Qt QSettings. Startup is enabled by default and can be disabled in settings. Windows startup uses --background: no home window or startup balloon. Codec libraries load only on demand. Hidden wheels stop their timers and animations; completion animations run only while visible. No idle polling is used. No uploads, telemetry or runtime network operations.
 
 ## Development
-Python 3.10+ on Windows:
+Python 3.10+ on Windows. The commands below require Git and `uv` for environment creation and package installation. Start by cloning the repository:
+
+```powershell
+git clone https://github.com/fraa33/Mango.git
+cd Mango
 ```
+
+Then create the environment, run the app and build the package:
+
+```powershell
 uv venv .venv
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt pytest pyinstaller
 .venv/Scripts/python.exe main.py
 .venv/Scripts/python.exe -m pytest -q
 .venv/Scripts/python.exe -m PyInstaller --noconfirm Mango.spec
 ```
-See TEST_REPORT.md for evidence and outstanding validation, DECISIONS.md for architecture, and THIRD_PARTY.md for licensing. This application is unsigned.
+See [TEST_REPORT.md](TEST_REPORT.md) for evidence and outstanding validation, [DECISIONS.md](DECISIONS.md) for architecture, and [THIRD_PARTY.md](THIRD_PARTY.md) for licensing. This application is unsigned.
 
 ## Limitations
 Desktop Shell selection requires further validation. Shell automation may fail for virtual folders or unsupported Explorer tab configurations. Selected paths are only a preview during dragging; actual dropped URLs determine conversion. Qt supplies the Windows OLE drop target. A drop outside Mango cancels Mango conversion; Explorer retains its own normal move/copy semantics. Mango does not intercept or cancel an unrelated Explorer drop. Escape during a real drag also follows Explorer behavior.
