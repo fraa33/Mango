@@ -21,7 +21,7 @@ def test_mp3_mp4_roundtrip(tmp_path):
     assert [s['codec_type'] for s in streams(audio)['streams']]==['audio']
     assert source.read_bytes()==original
 
-@pytest.mark.skipif(not shutil.which('ffmpeg'),reason='FFmpeg absent')
+@pytest.mark.skipif(not (shutil.which('ffmpeg') and shutil.which('ffprobe')),reason='FFmpeg/FFprobe absent')
 def test_media(tmp_path):
     audio=tmp_path/'tone.wav'
     subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=frequency=440:duration=0.2',str(audio)],check=True)
