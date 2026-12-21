@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Added `mango/__version__.py` as the single source of truth (0.4.0).
+- Added a docs index in README (FAQ, shortcuts, formats, troubleshooting).
+
 ## 2026-12-21
 - Added CHANGELOG.md, linked from README and referenced in AGENTS/TOKEN_EFFICIENCY guidance.
 - Added module/test docstrings and explanatory comments across the codebase.
