@@ -94,6 +94,7 @@ class Keyboard(QThread):
             except Exception as exc: self.status.emit('Keyboard error: '+str(exc))
             return u.CallNextHookEx(self.hook,code,wparam,lparam)
         self.callback=HOOKPROC(callback)
+        # WH_KEYBOARD_LL (13): non-suppressing, module-scoped to this thread.
         self.hook=u.SetWindowsHookExW(13,self.callback,k.GetModuleHandleW(None),0)
         if not self.hook:
             self.status.emit('Keyboard hook unavailable: '+str(C.get_last_error())); return
