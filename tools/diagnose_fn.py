@@ -1,4 +1,5 @@
-﻿import sys,json
+﻿"""Standalone Fn-key diagnostic; writes fn-diagnostic.json and exits after 90 s."""
+import sys,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from PySide6.QtWidgets import QApplication,QDialog,QVBoxLayout,QLabel,QPushButton
