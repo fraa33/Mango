@@ -9,3 +9,4 @@ FFmpeg/FFprobe are external tools; their build-specific LGPL/GPL and codec terms
 The dependency licenses distributed inside dist/Mango/_internal must accompany redistribution. Review full upstream terms before a public release; no formal legal audit has been performed.
 
 Python-Markdown 3.10.3 (BSD-3-Clause) renders Markdown text for local exports.
+pytest (MIT) is a dev-only test dependency and is not bundled.
