@@ -29,3 +29,4 @@
 - [ ] Physical Explorer click/drop acceptance for MP3/MP4/ICO targets
 
 - [x] Expose JPG/JPEG to PNG and PNG to JPG in the wheel; verify conversion and wheel options with automated tests.
+- [ ] Physical Explorer acceptance for compress/resize/merge wheel targets
