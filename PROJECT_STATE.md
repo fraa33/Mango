@@ -24,3 +24,5 @@ User acceptance update (2026-10-30): user physically selected a supported file i
 2026-11-26: Exposed JPG in the adaptive wheel. JPG/JPEG to PNG and PNG to JPG are available; CMYK JPEG input converts to RGB for PNG. 36 automated tests pass. Staged executable at dist/jpg-png/Mango/Mango.exe passed the packaged conversion smoke. Interactive Explorer gestures for these conversions remain unverified.
 
 2026-12-01: Consolidated local builds at dist/Mango/Mango.exe and updated the workspace shortcut. The wheel is 370 logical pixels across. The full suite passed (36 tests), including scaled sector boundaries. The rebuilt x64 package passed the isolated Markdown conversion smoke test and restarted in background. Physical Explorer interaction with the resized wheel remains untested.
+
+2026-12-21: Documentation and discoverability pass: module/test docstrings, comment headers (requirements, PyInstaller spec, install script), .gitignore entries for smoke logs and stray temp outputs, and CHANGELOG.md linked from README/AGENTS/TOKEN_EFFICIENCY/DECISIONS. No runtime behavior changed. Full suite re-run in a fresh uv venv (CPython 3.11.16): 38 passed.
