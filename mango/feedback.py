@@ -49,4 +49,5 @@ class ConversionCard(QDialog):
         if success:self.art.finish()
         else:self.art.motion.stop()
         self.button.setText('Close');self.button.clicked.connect(self.close)
+        # Success cards auto-close once the completion animation has played.
         if success:QTimer.singleShot(3500,self.close)
