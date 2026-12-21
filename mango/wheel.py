@@ -1,3 +1,4 @@
+"""Radial format wheel shown at the cursor; sectors adapt to the selection."""
 import math
 from pathlib import Path
 from PySide6.QtCore import Qt, Signal, QRectF, QPropertyAnimation, QTimer
