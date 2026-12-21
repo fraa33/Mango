@@ -10,6 +10,7 @@ def startup_command(executable=None, frozen=None):
     frozen=getattr(sys,'frozen',False) if frozen is None else frozen
     if frozen: return f'"{executable}" --background'
     script=Path(__file__).resolve().parent.parent/'main.py'
+    # pythonw.exe avoids a console window for --background startup.
     return f'"{executable.with_name("pythonw.exe")}" "{script}" --background'
 
 def configure_startup(enabled, executable=None, frozen=None):
