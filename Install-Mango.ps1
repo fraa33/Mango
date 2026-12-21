@@ -1,3 +1,6 @@
+# Install Mango for the current user: copies dist\Mango into
+# %LOCALAPPDATA%\Programs\Mango and creates a Start menu shortcut.
+# Run from the repository root after building.
 $ErrorActionPreference = 'Stop'
 $sourcePath = Join-Path $PSScriptRoot 'dist\Mango'
 $destinationPath = Join-Path $env:LOCALAPPDATA 'Programs\Mango'
