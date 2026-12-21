@@ -1,3 +1,4 @@
+# Optional diagnostics only (tools/diagnose_fn.py); not loaded by the app at runtime.
 winrt-runtime==3.2.1
 winrt-Windows.Foundation==3.2.1
 winrt-Windows.System==3.2.1
