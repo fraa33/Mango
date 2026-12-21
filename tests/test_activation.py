@@ -1,3 +1,4 @@
+"""Hook-callback regressions for Alt / F8 / Ctrl+Space activation."""
 import ctypes
 import pytest
 from PySide6.QtWidgets import QApplication
