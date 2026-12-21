@@ -12,3 +12,4 @@
 - Keep only constant-time key/state observation in the low-level hook; GUI context and Shell automation run in an explicit queued main-thread QObject slot. Expose last activation status instead of silently dropping all errors. Native input is not suppressed.
 
 - 2026-11-17: MP3-to-MP4 uses black 640x360 video plus AAC audio. PNG-to-ICO uses seven Windows icon sizes through 256px, with transparent padding to preserve aspect ratio. Keep existing wheel targets and add MP3, MP4, ICO in both open and drag paths.
+- 2026-12-21: Added CHANGELOG.md, linked from README. Maintenance passes (docs/docstrings only) get a changelog entry and a PROJECT_STATE update.
