@@ -1,3 +1,4 @@
+"""Batch compression, resize and PDF merge regressions."""
 import pymupdf
 from PIL import Image
 
