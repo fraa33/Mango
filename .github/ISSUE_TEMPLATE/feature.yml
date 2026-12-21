@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a conversion or behaviour.
+labels: enhancement
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should Mango do, and for which files?
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - New conversion target
+        - Batch behaviour
+        - Wheel / UX
+        - Startup / tray
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Optional. Why it matters, links, examples.
