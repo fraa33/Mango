@@ -1,4 +1,5 @@
-﻿import threading
+﻿"""Core engine regressions: images, PDF, cancel/collision and compression savings."""
+import threading
 from pathlib import Path
 import pytest
 from PIL import Image
