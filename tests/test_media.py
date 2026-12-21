@@ -1,3 +1,4 @@
+"""FFmpeg-backed media conversions; skipped when ffmpeg/ffprobe are absent."""
 import shutil,subprocess
 import pytest
 from mango.engine import convert
