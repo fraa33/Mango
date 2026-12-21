@@ -1,4 +1,5 @@
-﻿import sys
+﻿"""Background startup, lazy imports, wheel targets and animation lifecycle tests."""
+import sys
 from pathlib import Path
 from PIL import Image
 from PySide6.QtWidgets import QApplication
