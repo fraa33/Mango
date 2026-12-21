@@ -1,4 +1,8 @@
-"""Local conversion registry and transactional output handling."""
+"""Local conversion registry and transactional output handling.
+
+Targets are discovered per selection via targets()/common_targets(); every
+conversion writes through transaction(), so partial output never leaks.
+"""
 import os
 import shutil
 import subprocess
