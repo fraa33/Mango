@@ -59,3 +59,6 @@ Updated packaged executable: smoke test performed real Markdown-to-PDF/PNG/WEBP/
 User acceptance update (2026-10-30): user physically selected a supported file in Explorer and pressed/released Alt, then explicitly confirmed "Si, compare" (wheel appears). Physical Alt-to-wheel activation is now VERIFIED for that tested Explorer context. This does not establish physical drag/drop, desktop selection, all keyboard contexts, or a complete interactive conversion acceptance matrix.
 
 2026-11-17: pytest: 33 passed. MP3->MP4 output contains video+audio, MP4->MP3 contains audio only; original preserved and collision renamed. PNG->ICO checks seven sizes and alpha/padding. Wheel target availability tested synthetically. PyInstaller build complete; existing packaged smoke exit 0. Packaged background process restarted. Physical Explorer interactions for new conversions NOT VERIFIED.
+
+## Documentation pass (2026-12-21)
+Docstrings, comments, .gitignore entries and CHANGELOG.md only; no code paths changed. pytest re-run in a fresh uv venv (CPython 3.11.16, pinned requirements): 38 passed. Interactive Explorer acceptance matrix unchanged.
