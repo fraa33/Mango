@@ -39,6 +39,12 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt pytest pyin
 ```
 See [TEST_REPORT.md](TEST_REPORT.md) for evidence and outstanding validation, [DECISIONS.md](DECISIONS.md) for architecture, [CHANGELOG.md](CHANGELOG.md) for change history, and [THIRD_PARTY.md](THIRD_PARTY.md) for licensing. This application is unsigned.
 
+## Docs
+- [FAQ](docs/faq.md) — common questions
+- [Shortcuts](docs/shortcuts.md) — activation keys
+- [Formats](docs/formats.md) — supported conversions
+- [Troubleshooting](docs/troubleshooting.md) — common problems
+
 ## Limitations
 Desktop Shell selection requires further validation. Shell automation may fail for virtual folders or unsupported Explorer tab configurations. Selected paths are only a preview during dragging; actual dropped URLs determine conversion. Qt supplies the Windows OLE drop target. A drop outside Mango cancels Mango conversion; Explorer retains its own normal move/copy semantics. Mango does not intercept or cancel an unrelated Explorer drop. Escape during a real drag also follows Explorer behavior.
 
