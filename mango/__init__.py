@@ -1,1 +1,1 @@
-
+"""Mango: native Windows tray utility for local, source-preserving file conversion."""
