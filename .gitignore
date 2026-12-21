@@ -8,3 +8,5 @@ build.log
 /fn-diagnostic.json
 /idle-measurement.json
 /*-preview.png
+/smoke-error.log
+.mango-*
