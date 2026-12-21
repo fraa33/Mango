@@ -1,3 +1,4 @@
+"""Mango tray application: home screen, conversion jobs, settings and smoke test."""
 import sys, threading, traceback, winreg
 from pathlib import Path
 from PySide6.QtCore import Qt,QSettings,QThread,Signal,QLockFile,QStandardPaths,QObject,Slot
