@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
+# Codec/data packages (HEIF, MuPDF, Markdown) collected wholesale into the build.
 datas = []
 binaries = []
 hiddenimports = []
